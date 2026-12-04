@@ -1,0 +1,17 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block title %}Anmelden{% endblock %}
+{% block content %}
+<div class="page-content">
+  <section class="page-heading"><h1>Anmelden</h1><p class="lead">Zugang mit deinem Microsoft-Geschäftskonto.</p></section>
+  <section class="upload-panel settings-panel">
+    <h2>{{ branding.name }}</h2>
+    {% if configured %}
+    <p>Deine Aufnahmen und Transkripte sind nur für dich zugänglich.</p>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary" type="submit">Mit Microsoft anmelden</button></form>
+    {% else %}
+    <p>{{ problem }}</p><a class="button primary" href="{{ url_for('auth.setup_help') }}">Einrichtung für den Betreiber</a>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

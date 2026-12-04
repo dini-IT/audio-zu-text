@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+{
+	# Public deployment: certificates are issued and renewed in caddy-data.
+	acme_ca https://acme-v02.api.letsencrypt.org/directory
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://{$APP_DOMAIN}:443 {
+	tls {
+		issuer acme {
+			# TCP 443 must reach this Caddy directly, including ACME TLS-ALPN.
+			# The existing public port 80 is handled by an upstream redirect.
+			disable_http_challenge
+		}
+	}
+
+	request_body {
+		max_size {$MAX_UPLOAD_MB:500}MiB
+	}
+
+	@mcp path /mcp /mcp/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
+	handle @mcp {
+		reverse_proxy http://mcp:8000 {
+			header_up Host {http.request.hostport}
+			header_up -X-Forwarded-Host
+			header_up -X-Forwarded-Port
+			header_up -Forwarded
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy http://web:5000 {
+			header_up Host {http.request.hostport}
+			header_up -X-Forwarded-Host
+			header_up -X-Forwarded-Port
+			header_up -Forwarded
+			transport http {
+				dial_timeout 10s
+				response_header_timeout 180s
+			}
+		}
+	}
+}
+
+http://{$APP_DOMAIN}:80 {
+	redir https://{$APP_DOMAIN}{uri} 308
+}
+
+:80, :443 {
+	respond "Unzulässiger Host." 421
+}

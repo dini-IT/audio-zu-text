@@ -1,0 +1,243 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+# Audio-zu-Text
+
+Selbst gehostete Transkription mit **noScribe**, Microsoft-Entra-Anmeldung,
+Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server verarbeitet.
+
+**Erste Beta: `0.1.0-beta.1`.** Für begleitete Testinstallationen; bekannte Grenzen
+und geprüfter Umfang stehen in den [Beta-Release-Notizen](docs/beta-release.md).
+
+## Funktionen
+
+- Audio hochladen, Verarbeitung verfolgen, Original und Transkript herunterladen.
+- Neutraler Auftritt; eigener Name, Untertitel, Logo und Farben konfigurierbar.
+- TXT- und HTML-Export, Sprachauswahl und optionale Sprechererkennung.
+- Persönliche Benutzerbereiche mit den Rollen `Audio.User` und `Audio.Admin`.
+- Optionaler Import aus OneDrive und SharePoint.
+- REST-API mit persönlichen Tokens und signierten Webhooks.
+- MCP-Werkzeuge für authentifizierte KI-Clients, inklusive lokaler Dateiübertragung.
+
+| Modell | Verwendung |
+|---|---|
+| `large-v3-turbo` | Standard; höhere Transkriptionsqualität |
+| `small` | Schnellere Verarbeitung, besonders auf CPUs |
+
+Die Modellwahl pro Auftrag ist über MCP verfügbar. Die Weboberfläche verwendet das
+konfigurierte Standardmodell. Die Modelle werden beim ersten Start heruntergeladen.
+Der eigene Anwendungscode ergänzt noScribe um Benutzerverwaltung, Auftragsverarbeitung
+und Schnittstellen; er enthält kein eigenes trainiertes Sprachmodell.
+
+## Getting Started
+
+Für den Einstieg brauchst du einen Docker-Rechner (Linux-Container, Compose v2+),
+Python 3, OpenSSL, mindestens 8 GB Docker-RAM, mehrere GB freien Speicher und einen
+Microsoft-Entra-Mandanten mit Berechtigung zur App-Registrierung. Die geprüfte
+Referenzinstallation verwendet Debian 13, 4 CPUs und 16 GiB RAM; der Worker rechnet auf der CPU.
+
+1. Die erste Beta klonen und starten:
+
+   ```sh
+   git clone --branch v0.1.0-beta.1 https://github.com/dini-IT/audio-zu-text.git
+   cd audio-zu-text
+   ./start.sh
+   ```
+
+   Das Skript erzeugt `.env` mit zufälligen Geheimnissen sowie ein lokales Zertifikat.
+   Der erste Build und Modell-Download brauchen Zeit. `.env.example` enthält nur
+   Platzhalter; nicht als fertige Zugangskonfiguration kopieren.
+
+2. Für den lokalen Einstieg `audio.test` auf `127.0.0.1` auflösen und dem erzeugten
+   Zertifikat `tls/audio.test.crt` gezielt vertrauen. Die App ist zunächst nur auf
+   dem Docker-Rechner erreichbar. Für einen Server Domain, DNS und HTTPS gemäss
+   [Installation](docs/installation.md) einrichten.
+3. Eine eigene Entra-App mit Web-Callback `https://audio.test/auth/callback`
+   registrieren. Rollen `Audio.User` und `Audio.Admin` anlegen, Benutzerzuweisung
+   verlangen und das eigene Betreiberkonto `Audio.Admin` zuweisen. Die konkreten
+   Schritte stehen unter [Entra](docs/entra.md).
+4. Entra auf dem Docker-Rechner eintragen; den Clientschlüssel verdeckt eingeben:
+
+   ```sh
+   docker compose exec web python -m app.manage configure-entra
+   docker compose ps
+   docker compose logs --tail=100 worker
+   ```
+
+5. `https://audio.test` öffnen, mit Microsoft anmelden und eine kurze eigene
+   Audioaufnahme hochladen. Sobald der Auftrag fertig ist, TXT oder HTML herunterladen.
+   OneDrive-/SharePoint-Freigaben sind für diesen ersten Upload nicht nötig.
+
+Die ausführliche Anleitung mit Erfolgskontrollen und Hilfe bei typischen Fehlern:
+**[Getting Started – bis zur ersten Transkription](docs/getting-started.md)**.
+Es gibt keine vorgegebenen Benutzerkonten oder Zugangsdaten.
+
+## Konfiguration
+
+Betreiberoptionen stehen in `.env` im Projektverzeichnis. Nach Änderungen
+`docker compose up -d` ausführen, damit die Container mit den neuen Werten erstellt
+werden. `docker compose restart` allein übernimmt keine geänderte Umgebung.
+Nach Änderungen an Domain oder Zertifikaten `./start.sh` verwenden und DNS,
+Zertifikatsvertrauen sowie Entra-Callbacks ebenfalls anpassen.
+
+### Adresse, Speicherung und Verarbeitung
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `APP_DOMAIN` | `audio.test` | DNS-Name ohne Protokoll oder Pfad; bestimmt Host-Prüfung, HTTPS-Adresse und Callbacks |
+| `PORT` | `443` | HTTPS-Port; ein anderer Port gehört auch in die Entra-Callbacks |
+| `HTTP_PORT` | `80` | Port für die Weiterleitung von HTTP zu HTTPS |
+| `BIND_ADDRESS` | `127.0.0.1` | Veröffentlichte Host-Schnittstelle; für einen Server dessen passende IP setzen |
+| `CADDY_CONFIG` | `./caddy/Caddyfile` | Lokales TLS; `./caddy/Caddyfile.public` für direkt erreichbares ACME-HTTPS auf TCP 443 |
+| `DATA_PATH` | `./data` | Host-Verzeichnis für Aufnahmen und Ergebnisse; Datenbank und Modelle verwenden eigene Docker-Volumes |
+| `MAX_UPLOAD_MB` | `500` | Maximale Grösse einer Upload-Anfrage in MB |
+| `NOSCRIBE_MODEL` | `large-v3-turbo` | Standardmodell für neue Aufträge; alternativ `small` |
+| `NOSCRIBE_MODEL_REPO` | leer | Optionales passendes Modell-Repository statt der geprüften Voreinstellung |
+| `JOB_TIMEOUT_SECONDS` | `21600` | Maximale Laufzeit einer Transkription: standardmässig 6 Stunden |
+
+Die beiden Standardmodelle werden mit fixierten Revisionen vorbereitet. Bestehende
+Aufträge behalten ihre Modellwahl. Ein eigenes Modell-Repository muss zu
+faster-whisper/CTranslate2 passen und ist nicht Teil der Modell-/Lizenzprüfung.
+Ein vorgeschalteter Reverse Proxy muss den kanonischen Host weitergeben und die
+HTTPS-Verbindung zum mitgelieferten Caddy verifizieren. [HTTPS-Varianten](docs/installation.md#öffentliches-https).
+
+### Anmeldung und Geheimnisse
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `POSTGRES_PASSWORD` | durch `start.sh` erzeugt | Datenbankpasswort; nach Initialisierung nicht allein durch `.env` rotieren |
+| `SECRET_KEY` | durch `start.sh` erzeugt | Signiert Sitzungskennungen; Änderung beendet vorhandene Sitzungen |
+| `M365_TOKEN_KEY` | durch `start.sh` erzeugt | Dauerhafter Fernet-Schlüssel für gespeicherte Entra-/Graph-Geheimnisse |
+| `M365_TENANT_ID` | leer | Entra-Mandanten-ID, falls Einrichtung über Umgebung erfolgen soll |
+| `M365_CLIENT_ID` | leer | ID der eigenen Entra-App |
+| `M365_CLIENT_SECRET` | leer | Wert ihres geheimen Clientschlüssels |
+
+Empfohlen ist die verdeckte Ersteinrichtung mit `app.manage configure-entra`.
+Gespeicherte Einstellungen haben Vorrang vor den drei `M365_*`-Umgebungswerten.
+`.env` und `M365_TOKEN_KEY` zusammen mit den verschlüsselten Daten sicher aufbewahren;
+ein verlorener oder ersetzter Schlüssel macht bestehende Geheimnisse unlesbar.
+Entra-Rollen und MFA werden im eigenen Mandanten verwaltet.
+
+### Branding
+
+Ohne eigene Vorgaben erscheint **Audio-zu-Text**, ohne Firmenlogo und mit neutralem
+Grundlayout. Das Branding gilt für
+Anmeldung, Weboberfläche und API-Dokumentation; der Name wird auch per MCP verwendet.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `BRAND_NAME` | `Audio-zu-Text` | Anzeigename, maximal 80 Zeichen |
+| `BRAND_TAGLINE` | leer | Optionaler Untertitel, maximal 140 Zeichen; Text, kein HTML |
+| `BRAND_PRIMARY_COLOR` | `#1f2937` | Hauptfarbe für Markenname und primäre Schaltflächen |
+| `BRAND_ACCENT_COLOR` | `#2563eb` | Akzentfarbe für Links und Bedienelemente |
+| `BRAND_LOGO` | leer | Einfacher Dateiname des optionalen Logos, beispielsweise `logo.png` |
+| `BRANDING_PATH` | `./branding` | Host-Verzeichnis für das Logo, schreibgeschützt im Webcontainer eingebunden |
+
+Beispiel in `.env`:
+
+```dotenv
+BRAND_NAME='Meine Organisation'
+BRAND_TAGLINE='Audio-zu-Text'
+BRAND_PRIMARY_COLOR='#243047'
+BRAND_ACCENT_COLOR='#315e9b'
+BRAND_LOGO=logo.png
+BRANDING_PATH=./branding
+```
+
+Das eigene Logo als `branding/logo.png` bereitstellen und dann
+`docker compose up -d` ausführen. Erlaubt sind **PNG, JPEG und WebP bis 2 MiB**;
+quadratische Bilder passen am besten in den vorgesehenen Platz. Die Datei muss
+für den Containerbenutzer (UID 1000) lesbar sein. SVG, externe Bildadressen und
+Pfade ausserhalb des Branding-Verzeichnisses werden abgewiesen. Farben als
+`'#RRGGBB'` mit Anführungszeichen angeben; ausreichenden Kontrast wählen.
+
+Das Logo wird beim Start geladen. Nach Ersetzen allein der Datei genügt
+`docker compose restart web`; nach Änderung der `.env` ist `up -d` nötig.
+Logodateien sind lokale Betreiberkonfiguration und werden nicht in Git, Images
+oder das Quellcodearchiv aufgenommen. Dafür ist kein neuer Image-Build nötig.
+Die Rechte am Logo bleiben beim jeweiligen Rechteinhaber.
+
+### Dateiimporte und Webhooks
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `MCP_FILE_HOSTS` | `files.oaiusercontent.com` | Kommagetrennte erlaubte Download-Hosts; optional `*.oaiusercontent.com` für direkte regionale Unterdomains |
+| `MCP_FILE_PRIVATE_HOSTS` | leer | Zusätzlich ausdrücklich erlaubte private Download-Hosts; müssen auch in `MCP_FILE_HOSTS` stehen |
+| `MCP_FILE_CA_BUNDLE` | leer | CA-Datei im Importer-Container, separat schreibgeschützt einbinden |
+| `WEBHOOK_ALLOWED_HOSTS` | leer | Exakte Hostnamen für ausdrücklich erlaubte private HTTPS-Webhookziele |
+| `WEBHOOK_CA_BUNDLE` | leer | CA-Datei im Notifier-Container, separat schreibgeschützt einbinden |
+
+TLS-Prüfung bleibt aktiv. Zugangsdaten gehören nicht in Download-URLs oder
+öffentlich geteilte Konfigurationen. [MCP-Dateiimporte](docs/mcp.md) und
+[Webhooks](docs/api.md) beschreiben Berechtigungen und Verwendung.
+
+### Erweiterte Container-Einstellungen
+
+Die obigen Variablen werden vom mitgelieferten Compose-Manifest aus `.env`
+übernommen. Intern sind `POSTGRES_HOST=db`, `POSTGRES_DB=noscribe`,
+`POSTGRES_USER=noscribe`, `DATA_DIR=/data`, `TZ=Europe/Zurich` und für den Webdienst
+`TRUST_PROXY=true` gesetzt. Der interne PostgreSQL-Port ist `5432`.
+Der Worker verwendet `OMP_NUM_THREADS=4` und Cachepfade unter `/models`.
+Änderungen daran benötigen eine passende Compose-Override-Datei; ein zusätzlicher
+Eintrag in `.env` allein reicht nicht. Bei eigener Datenbank Host, Port, Benutzer,
+Datenbank und Dienstabhängigkeiten gemeinsam anpassen. Proxy-Vertrauen nur hinter
+dem vorgesehenen, gegen direkten Zugriff geschützten Proxy aktivieren.
+
+## Dokumentation
+
+| Thema | Anleitung |
+|---|---|
+| Erste Anmeldung und Transkription | [Getting Started](docs/getting-started.md) |
+| Lokal installieren, HTTPS, eigener Server | [Installation](docs/installation.md) |
+| Microsoft-Anmeldung, Rollen, OneDrive/SharePoint | [Entra und Microsoft 365](docs/entra.md) |
+| Uploads, Tokens, Downloads, Webhooks | [REST-API](docs/api.md) |
+| KI-Clients, OAuth, lokale Dateien, Modelle | [MCP](docs/mcp.md) |
+| Umgebungsvariablen und Branding | [Konfiguration](#konfiguration) |
+| Dienste, Datenhaltung und Benutzertrennung | [Architektur](docs/architecture.md) |
+| Updates, Sicherung, Wiederherstellung und Überwachung | [Betrieb](docs/operations.md) |
+| Änderungen beitragen und Tests ausführen | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Sicherheitsprobleme vertraulich melden | [SECURITY.md](SECURITY.md) |
+
+## Daten und Grenzen
+
+Aufnahmen und Transkripte verbleiben auf dem eigenen Server. Microsoft wird für
+Anmeldung und den optionalen Dateiimport verwendet. Ruft ein KI-Client ein Transkript
+ab, wird dessen Inhalt an diesen Client übertragen. Die Anwendung trennt Benutzer
+innerhalb eines Entra-Mandanten; sie ist keine mandantenübergreifende SaaS-Plattform.
+
+Die Anwendung hat keinen Transkripteditor und keine automatische Ordnerüberwachung.
+Transkriptionen können Fehler enthalten, insbesondere bei Namen und Dialekten.
+Wichtige Aussagen anhand der Originalaufnahme prüfen.
+
+## Tests
+
+```sh
+docker compose -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from tests
+docker compose -f compose.test.yaml down
+```
+
+Die Integrationstests verwenden eine getrennte PostgreSQL-Datenbank. Microsoft-Antworten
+und der noScribe-Prozess werden kontrolliert ersetzt; es sind keine Entra-Zugangsdaten,
+Audiodateien von Benutzern oder Modell-Downloads erforderlich. Ein Test mit echter
+Transkription ist separat in [CONTRIBUTING.md](CONTRIBUTING.md) beschrieben.
+GitHub Actions führt dieselben Integrationstests und einen Gitleaks-Scan aus.
+Der Worker wird zusätzlich mit seinen echten nativen CPU-Bibliotheken gebaut.
+
+## Lizenz und Herkunft
+
+Der eigene Projektinhalt steht unter **GNU AGPL 3.0 ausschliesslich**
+(`AGPL-3.0-only`): Code, Dokumentation, Skripte und eigene Assets.
+Details und Geltungsbereich: [LICENSING.md](LICENSING.md); vollständiger
+Lizenztext: [LICENSE](LICENSE).
+noScribe und weitere Komponenten behalten ihre eigenen Lizenzen; siehe
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Dies ist ein eigenständiges Projekt
+und kein offizieller noScribe- oder Microsoft-Dienst.
+
+Jeder Docker-Build enthält ein Archiv seines Projektquellcodes. Der Link
+«Quellcode · AGPL-3.0» im Seitenfuss stellt es über `/source` bereit – auch bei
+privaten Installationen ohne öffentlichen GitHub-Zugang.
+
+Änderungen: [CHANGELOG.md](CHANGELOG.md). Für Maintainer:
+[Releases erstellen](docs/releasing.md).
+
+## Sponsor
+
+Die Entwicklung wird von [dini-IT](https://dini-it.ch) unterstützt.

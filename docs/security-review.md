@@ -1,0 +1,74 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+# Sicherheitsprüfung der ersten Beta
+
+Geprüft am 4. Dezember 2026. Dies ist eine dokumentierte Release-Prüfung, kein
+Penetrationstest und keine Zusage vollständiger Schwachstellenfreiheit.
+
+## Behobene Abhängigkeitshinweise
+
+Die Beta aktualisiert Flask auf 3.1.3, cryptography auf 50.0.2, Requests auf 2.33.0,
+PyJWT auf 2.15.1 und Pillow auf 13.0.0. MSAL 1.39.0 erlaubt die korrigierte
+cryptography-Version; Python bleibt auf 3.12. Auch die Build-/Testwerkzeuge pip
+(26.2), setuptools (81.0.0) und pytest (9.0.3) werden aktualisiert. Grundlage sind die veröffentlichten
+Advisories zu den installierten Versionen, nicht lediglich neue Versionsnummern.
+
+CI prüft die tatsächlich installierten Python-Pakete gegen die PyPI-Advisories,
+ohne diese Pakete für den Scan zu aktualisieren. Fehlende Metadaten, Netzwerkfehler
+und neue nicht freigegebene Funde lassen die Prüfung fehlschlagen. CPU-Wheels
+werden anhand der entsprechenden öffentlichen PyTorch-Version abgeglichen.
+Debian-/FFmpeg-Pakete sind im Inventar erfasst, aber dieser Python-Scan ist kein
+vollständiger Betriebssystem- oder Container-Schwachstellenscan.
+
+## Befristete Ausnahmen im Inferenz-Worker
+
+Die getestete native Laufzeit bleibt auf torch 2.11.0+cpu, torchaudio 2.11.0+cpu,
+torchcodec 0.13.0+cpu und Lightning/pytorch-lightning 2.5.5. Ein Wechsel dieses
+Verbunds benötigt einen erneuten Test mit echten Aufnahmen und Sprechererkennung.
+Die folgenden bekannten Meldungen werden nicht als behoben bezeichnet:
+
+| Meldung | Voraussetzung und Bewertung für diese Anwendung |
+|---|---|
+| [CVE-2025-3000](https://github.com/advisories/GHSA-rrmf-rvhw-rf47) | Betrifft `torch.jit.script` mit problematischem Python-Code. Die Anwendung bietet keinen Upload oder Aufruf von Python-Code an; Benutzer liefern Audiodateien. |
+| [CVE-2026-31221](https://github.com/advisories/GHSA-75m9-98v2-hjpm) | Unsichere Deserialisierung eines manipulierten Lightning-Checkpoints. Benutzer können keine Checkpoints übergeben; die Sprecher-Modelle kommen ausschliesslich aus dem fixierten noScribe-Quellstand. |
+| [CVE-2026-58659](https://github.com/advisories/GHSA-qqmf-gpg7-g8gw) | Codeausführung durch präparierte Checkpoint-Hyperparameter. Gleiche Begrenzung auf vertrauenswürdige Modelle; der Fix ab Lightning 2.6.6 ist noch nicht mit der gebündelten Modell-Laderoutine validiert. |
+
+Diese Bewertung ist eine Ableitung aus dem beschriebenen Angriffsweg und den
+Schnittstellen der Anwendung. Sie gilt nicht, wenn Betreiber fremde Checkpoints,
+Modell-Repositories oder geänderten Python-Code einbinden. Der Worker läuft als
+unprivilegierter Benutzer ohne veröffentlichte Ports. Die Vertrauenswürdigkeit
+der Softwarelieferkette bleibt eine Voraussetzung.
+
+Die Ausnahmen sind in `scripts/audit_dependencies.py` auf genau diese Pakete,
+Versionen und CVEs begrenzt und laufen am **31. Januar 2027** aus. Sie sind vor der
+nächsten Beta erneut zu bewerten. Neue Meldungen sind davon nicht ausgenommen.
+
+## Zwei nicht anwendbare Build-Meldungen unter Linux
+
+PyTorch 2.11 verlangt `setuptools<82`. Version 81.0.0 behebt die zuvor ebenfalls
+gefundene Pfadmanipulation CVE-2025-47273. Zwei neuere Meldungen bleiben für dieses
+Paket sichtbar und werden für genau diese Version befristet eingeordnet:
+
+- [CVE-2026-59890](https://github.com/advisories/GHSA-h35f-9h28-mq5c) betrifft
+  Unicode-Normalisierung beim Erzeugen einer setuptools-Quelldistribution auf
+  macOS APFS/HFS+. Die Container entstehen unter Linux; das Quellcodeangebot
+  verwendet einen eigenen Archiv-Ersteller ohne setuptools oder MANIFEST.in.
+- [GHSA-xmj3-9gf7-h52w](https://github.com/advisories/GHSA-xmj3-9gf7-h52w) betrifft
+  Windows-Pfade bei der alten Wheel-Installation als Egg. Der unterstützte
+  Linux-Container verwendet diesen Windows-Installationsweg nicht.
+
+Diese Einordnung ist ebenfalls bis 31. Januar 2027 begrenzt. Sie gilt nur für
+den dokumentierten Linux-Containerbetrieb, nicht für native Windows-/macOS-Builds.
+Ein späteres Update der nativen Audio-Laufzeit soll auch diese Paketgrenze entfernen.
+
+## Daten, Historie und Veröffentlichung
+
+Gitleaks prüft die vollständige Git-Historie mit redigierter Ausgabe. Zusätzlich
+wurden Betriebsnotizen, lokale Pfade, Autor-E-Mail-Adressen und Binärdateien geprüft.
+Die öffentliche Beta beginnt mit einem bereinigten Git-Start; die frühere
+interne Entwicklung bleibt separat privat archiviert. Das Quellcodearchiv enthält
+keine Historie, Laufzeitgeheimnisse, Aufnahmen oder Sicherungen; ein eigener Test
+prüft diese Grenze und die Ablehnung von Symlinks.
+
+Das öffentliche Repository soll private Sicherheitsmeldungen, Pflichtprüfungen
+für `main` und gesperrte Force-Pushes erhalten. Die laufenden Server werden durch
+die Vorbereitung oder Veröffentlichung des Releases nicht automatisch aktualisiert.

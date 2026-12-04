@@ -1,0 +1,23 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block title %}Administration{% endblock %}
+{% block content %}
+<div class="page-content">
+  <section class="page-heading compact"><h1>Administration</h1><p class="lead">Benutzer und Zugänge verwalten. Administratoren haben keinen Zugriff auf fremde Aufnahmen.</p></section>
+  {% if legacy_count %}<section class="upload-panel settings-panel">
+    <h2>{{ legacy_count }} Bestandsaufnahmen ohne Besitzer</h2>
+    <p>Diese lokalen Aufnahmen stammen aus der bisherigen Einzelbenutzerversion. Mit deiner Bestätigung werden alle {{ legacy_count }} Aufnahmen ausschliesslich <strong>{{ current_user.display_name }} ({{ current_user.username }})</strong> zugeordnet. Die Zuordnung wird protokolliert.</p>
+    <form method="post" action="{{ url_for('admin.claim_legacy') }}" class="settings-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="count" value="{{ legacy_count }}">
+      <label><input type="checkbox" name="confirm" value="assign-to-me" required> Ich bestätige, dass diese Bestandsaufnahmen meinem Konto zugeordnet werden sollen.</label>
+      <button type="submit" class="button primary">{{ legacy_count }} Aufnahmen meinem Konto zuordnen</button>
+    </form>
+  </section>{% endif %}
+  <section class="upload-panel settings-panel"><h2>Benutzer im Mandanten</h2><p class="quiet">Rollen werden in Entra zugewiesen und bei der nächsten Anmeldung übernommen. Eine lokale Sperre beendet bestehende Sitzungen und entfernt die gespeicherte Microsoft-Verbindung.</p>
+    <div class="table-scroll"><table class="users-table"><thead><tr><th>Benutzer</th><th>Rolle</th><th>Zugang</th><th>Aktion</th></tr></thead><tbody>
+      {% for user in users %}<tr><td><strong>{{ user.display_name }}</strong><br>{{ user.username }}</td><td>{{ 'Administrator' if user.role == 'admin' else 'Benutzer' }}</td><td>{{ 'Aktiv' if user.active else 'Gesperrt' }}</td><td>{% if user.id == current_user.id %}Dein Konto{% else %}<form method="post" action="{{ url_for('admin.access', user_id=user.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="active" value="{{ 'false' if user.active else 'true' }}"><button class="button small" type="submit">{{ 'Sperren' if user.active else 'Freigeben' }}</button></form>{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  {% if events %}<section class="upload-panel settings-panel"><h2>Letzte Verwaltungsaktionen</h2><ul class="setup-steps">{% for event in events %}<li>{{ event.created_at.strftime('%d.%m.%Y %H:%M') }} UTC · {{ {'legacy_assigned': 'Bestandsaufnahmen zugeordnet', 'access_enabled': 'Zugang freigegeben', 'access_disabled': 'Zugang gesperrt'}[event.action] }}{% if event.affected_count %} ({{ event.affected_count }}){% endif %} · {% for user in users if user.id == event.actor_id %}{{ user.display_name }}{% endfor %}{% if event.target_id != event.actor_id %} → {% for user in users if user.id == event.target_id %}{{ user.display_name }}{% endfor %}{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+</div>
+{% endblock %}

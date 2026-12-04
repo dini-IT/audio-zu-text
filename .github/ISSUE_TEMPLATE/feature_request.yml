@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Verbesserung vorschlagen
+description: Einen Anwendungsfall und eine mögliche Verbesserung beschreiben.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Anwendungsfall
+      description: Welches konkrete Problem soll gelöst werden?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Gewünschtes Verhalten
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativen und Randbedingungen

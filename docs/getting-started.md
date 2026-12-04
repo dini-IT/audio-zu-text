@@ -1,0 +1,134 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+# Getting Started
+
+Ziel: eine eigene kurze Aufnahme hochladen und das erste Transkript herunterladen.
+Diese Anleitung beginnt mit einer lokalen Installation auf dem Docker-Rechner.
+Für den Betrieb auf einem Server gelten zusätzlich die
+[DNS-/HTTPS-Schritte](installation.md#andere-domain-oder-ports).
+
+## 1. Voraussetzungen prüfen
+
+Docker mit Compose v2 oder neuer, Python 3, OpenSSL und Internetzugang müssen
+vorhanden sein. Plane mindestens 8 GB Docker-RAM und mehrere GB freien Speicher
+ein; die Referenzinstallation nutzt 4 CPUs und 16 GiB RAM. Du benötigst einen
+Microsoft-Entra-Mandanten und die Berechtigung, eine eigene App samt Rollen
+und Benutzerzuweisungen einzurichten. Es gibt keinen anonymen Benutzerzugang.
+
+```sh
+docker version
+docker compose version
+python3 --version
+openssl version
+```
+
+## 2. Die Beta starten
+
+```sh
+git clone --branch v0.1.0-beta.1 https://github.com/dini-IT/audio-zu-text.git
+cd audio-zu-text
+./start.sh
+```
+
+`start.sh` erzeugt zufällige Geheimnisse in `.env`, ein lokales TLS-Zertifikat und
+die Datenverzeichnisse. Es baut die Images und startet die Dienste. Beim ersten
+Mal werden Software und Sprachmodelle heruntergeladen; der Worker kann länger
+mit der Vorbereitung beschäftigt sein. Die Anwendung wird anfangs nur an
+`127.0.0.1` gebunden.
+
+Erfolgskontrolle:
+
+```sh
+docker compose ps
+docker compose logs --tail=100 worker
+```
+
+Einmalige Migrationsdienste dürfen mit Status `Exited (0)` enden. Die dauerhaften
+Dienste sollen laufen und gesund sein. Ein laufender Worker kann seine Modelle
+noch vorbereiten; vor der Probetranskription auf die Bereitschaftsanzeige warten.
+
+## 3. Die lokale HTTPS-Adresse erreichbar machen
+
+`audio.test` auf dem verwendeten Rechner auf `127.0.0.1` auflösen, beispielsweise
+über diesen Eintrag in dessen Hosts-Datei:
+
+```text
+127.0.0.1 audio.test
+```
+
+Dem konkret erzeugten Zertifikat `tls/audio.test.crt` im Betriebssystem bzw.
+Browser vertrauen. Die [Installationsanleitung](installation.md#lokaler-einstieg)
+beschreibt das Vorgehen. Danach `https://audio.test` öffnen: Die Anmeldeseite mit
+dem Hinweis zur Betreiber-Einrichtung sollte ohne Zertifikatswarnung erscheinen.
+Keine TLS-Prüfung abschalten.
+
+Wenn Browser und Docker auf verschiedenen Rechnern laufen, ist `127.0.0.1` nicht
+die Serveradresse. Dann zuerst [Serverdomain, DNS und HTTPS](installation.md)
+einrichten; alle folgenden Callback-Adressen müssen diese tatsächliche Domain verwenden.
+
+## 4. Microsoft-Anmeldung einrichten
+
+In Entra eine **Single-Tenant-App** namens **Audio-zu-Text** registrieren:
+
+1. Web-Callback `https://audio.test/auth/callback` anlegen.
+2. App-Rollen für Benutzer/Gruppen mit den Werten `Audio.Admin` und `Audio.User` anlegen.
+3. Bei der Unternehmensanwendung Benutzerzuweisung verlangen und dem eigenen
+   Betreiberkonto `Audio.Admin` zuweisen. Weitere Benutzer erhalten `Audio.User`.
+4. Einen geheimen Clientschlüssel erstellen und dessen **Wert** sicher erfassen.
+5. Auf dem Docker-Rechner ausführen:
+
+   ```sh
+   docker compose exec web python -m app.manage configure-entra
+   docker compose exec web python -m app.manage status
+   ```
+
+Der erste Befehl fragt Mandanten-ID, App-ID und den Schlüsselwert ab; die
+Schlüsseleingabe erfolgt verdeckt. `status` zeigt den Einrichtungsstand ohne
+Geheimnisse. Das erste angemeldete Konto wird nicht automatisch Administrator.
+
+Für die vollständigen Portal-Schritte und optionalen OneDrive-/SharePoint-Zugriff
+siehe [Entra und Microsoft 365](entra.md). Für einen lokalen Upload sind keine
+Graph-Dateiberechtigungen nötig. MFA und Conditional Access bleiben Sache des Mandanten.
+
+## 5. Die erste Aufnahme transkribieren
+
+1. `https://audio.test` öffnen und **Mit Microsoft anmelden** wählen.
+2. Eine eigene kurze Aufnahme hochladen, zum Beispiel 20 bis 60 Sekunden Sprache.
+3. Sprache wählen und für den ersten Test die Sprechererkennung ausschalten.
+4. Auf **Fertig** warten. Anschliessend den Auftrag öffnen und TXT oder HTML herunterladen.
+5. Den Text mit der Aufnahme vergleichen. Dialekte und Namen können Fehler enthalten.
+
+Standard ist `large-v3-turbo`. Für einen schnelleren Test `NOSCRIBE_MODEL=small`
+in `.env` setzen und `docker compose up -d` ausführen; das gilt für neue Aufträge.
+Bereits angelegte Aufträge behalten ihr Modell. MCP erlaubt die Modellwahl pro Auftrag.
+
+## 6. Die Installation anpassen
+
+Im [README](../README.md#konfiguration) stehen sämtliche Betreiberoptionen,
+einschliesslich eigenem Namen, Logo und Farben. Ohne Vorgaben erscheint die
+neutrale Anwendung ohne Firmenlogo. Ein eigenes Logo wird schreibgeschützt
+zur Laufzeit eingebunden und benötigt keinen neuen Image-Build.
+
+Optional danach einrichten:
+
+- [REST-API](api.md) mit persönlichem Token
+- [MCP](mcp.md) für authentifizierte KI-Clients
+- [Microsoft 365](entra.md) für OneDrive-/SharePoint-Dateien
+- [Betrieb](operations.md) mit Sicherung, Wiederherstellung und Überwachung
+
+Vor einem breiteren Einsatz eine Sicherung samt Wiederherstellung prüfen.
+`.env`, insbesondere `M365_TOKEN_KEY`, sicher zusammen mit den verschlüsselten Daten aufbewahren.
+
+## Wenn etwas nicht funktioniert
+
+| Beobachtung | Nächster Schritt |
+|---|---|
+| Browser findet `audio.test` nicht | Namensauflösung auf dem Browser-Rechner prüfen |
+| Zertifikatswarnung | Domain und konkretes Zertifikat prüfen; korrektes Zertifikatsvertrauen herstellen |
+| Microsoft meldet eine falsche Umleitungsadresse | URI einschliesslich Schema, Port und `/auth/callback` mit `/auth/setup` abgleichen |
+| Anmeldung wird trotz erfolgreichem Microsoft-Login abgelehnt | Mandant, Benutzerzuweisung und exakten Rollenwert `Audio.User`/`Audio.Admin` prüfen |
+| Auftrag bleibt in der Warteschlange | `docker compose ps` und Worker-Protokoll prüfen; der erste Modell-Download kann dauern |
+| Webdienst startet nach Branding-Änderung nicht | Logo-Datei, Leserechte, Dateityp/Grösse und sechsstellige Hex-Farben prüfen |
+| `.env`-Änderung wird nicht übernommen | `docker compose up -d` ausführen; `restart` allein reicht nicht |
+
+Nur Protokolle ohne Tokens, Schlüssel, Aufnahmen oder Transkriptinhalte weitergeben.
+Die [Beta-Hinweise](beta-release.md) nennen den geprüften Umfang und verbleibende Grenzen.

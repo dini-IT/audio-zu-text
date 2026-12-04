@@ -1,0 +1,734 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Audio-zu-Text API",
+    "version": "0.5.0",
+    "description": "## Authentifizierung\nUnter [API-Zugang](/settings/api) nach der Entra-Anmeldung einen persönlichen Token erstellen. Für jeden Aufruf `Authorization: Bearer DEIN_API_TOKEN` senden. In «Authorize» nur den Token eintragen. Alle Aufträge gehören dem Token-Besitzer; auch Administratoren können über diese API keine fremden Aufträge lesen.\n\n## Ablauf\n1. `POST /jobs` mit der Audiodatei als Multipart-Feld `audio` senden. HTTP 202 bestätigt die Annahme; `Location` und `job.status_url` verweisen auf den Status.\n2. Den Status mit `GET /jobs/{id}` abfragen oder beim Upload `webhook_url` mitgeben.\n3. Bei `completed` das Transkript als TXT oder HTML herunterladen. Bis dahin liefert der Transkript-Endpunkt HTTP 409. Bei `failed` steht die Fehlermeldung in `job.error`.\n\nOptional `Idempotency-Key` senden: Wiederholungen mit demselben Schlüssel und identischen Daten liefern denselben Auftrag. Geänderte Daten bei gleichem Schlüssel ergeben HTTP 409. Ohne Schlüssel erzeugt jeder Upload einen neuen Auftrag. MCP-Zugang und Einrichtung: [/settings/mcp](/settings/mcp).\n\nOptional beim Upload eine `webhook_url` angeben. Payload, HMAC-Signaturprüfung und Zustellversuche sind im Abschnitt **Webhooks** dokumentiert.",
+    "license": {
+      "name": "GNU Affero General Public License v3.0 only",
+      "identifier": "AGPL-3.0-only"
+    }
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/me": {
+      "get": {
+        "summary": "Token-Besitzer",
+        "responses": {
+          "200": {
+            "description": "Benutzer-ID, Anzeigename und Rolle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "getMe",
+        "tags": [
+          "Konto"
+        ]
+      }
+    },
+    "/jobs": {
+      "get": {
+        "summary": "Eigene Aufträge auflisten",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "jobs, page, pages und total; 20 Aufträge pro Seite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "listJobs",
+        "tags": [
+          "Aufträge"
+        ]
+      },
+      "post": {
+        "summary": "Audio hochladen und Transkription starten",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "audio"
+                ],
+                "properties": {
+                  "audio": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "de",
+                      "en",
+                      "fr",
+                      "it",
+                      "es",
+                      "pt",
+                      "nl",
+                      "tr",
+                      "uk"
+                    ],
+                    "default": "auto"
+                  },
+                  "speakers": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "auto",
+                      "2",
+                      "3",
+                      "4"
+                    ],
+                    "default": "none"
+                  },
+                  "webhook_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optionale HTTPS-URL für Erfolg und Fehler. Keine Weiterleitungen. Private Ziele benötigen eine Betreiberfreigabe."
+                  },
+                  "webhook_secret": {
+                    "type": "string",
+                    "minLength": 32,
+                    "maxLength": 256,
+                    "description": "Optionaler HMAC-Schlüssel: 32–256 druckbare ASCII-Zeichen ohne Leerzeichen, benötigt webhook_url. Sonst wird der Schlüssel automatisch erzeugt. Er wird nur in der Upload-Antwort ausgegeben."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Auftrag angenommen; Location enthält die Status-URL",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/Job"
+                    },
+                    "webhook_signing_secret": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "description": "Uploadgrenze überschritten"
+          },
+          "415": {
+            "description": "multipart/form-data erforderlich"
+          },
+          "503": {
+            "description": "Aufnahme konnte nicht gespeichert werden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency-Key bereits mit anderen Daten verwendet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "createJob",
+        "tags": [
+          "Aufträge"
+        ],
+        "description": "Audio wird lokal gespeichert und zur Verarbeitung eingereiht. Sprache und Sprechererkennung sind optional. Der Webhook meldet sowohl Erfolg als auch Fehler.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Eindeutiger Schlüssel je Benutzer und Upload. Wiederholungen benötigen identische Audiodaten, Dateinamen, Optionen und Webhook-Angaben. Ein neuer Auftrag benötigt einen neuen Schlüssel.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ]
+      }
+    },
+    "/jobs/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/JobId"
+        }
+      ],
+      "get": {
+        "summary": "Status und Webhook-Zustellung",
+        "responses": {
+          "200": {
+            "description": "Auftrag",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/Job"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "getJob",
+        "tags": [
+          "Aufträge"
+        ]
+      }
+    },
+    "/jobs/{id}/transcript": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/JobId"
+        }
+      ],
+      "get": {
+        "summary": "Fertiges Datenbanktranskript herunterladen",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "txt",
+                "html"
+              ],
+              "default": "txt"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Datei als Attachment",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Transkript noch nicht verfügbar"
+          }
+        },
+        "operationId": "downloadTranscript",
+        "tags": [
+          "Aufträge"
+        ]
+      }
+    },
+    "/jobs/{id}/audio": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/JobId"
+        }
+      ],
+      "get": {
+        "summary": "Originalaufnahme herunterladen",
+        "responses": {
+          "200": {
+            "description": "Audio als Attachment",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "downloadAudio",
+        "tags": [
+          "Aufträge"
+        ]
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "summary": "OpenAPI-Beschreibung",
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1 JSON"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "getOpenApi",
+        "tags": [
+          "Spezifikation"
+        ],
+        "description": "Authentifizierte Version der Spezifikation. Die öffentliche Kopie unter /api/openapi.json ist inhaltlich identisch."
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Persönlicher dit_-Token; wird unter /settings/api einmalig angezeigt. Keine Browser-Cookies."
+      }
+    },
+    "parameters": {
+      "JobId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Bearer-Token fehlt, ist abgelaufen, widerrufen oder Benutzer ist gesperrt",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Auftrag nicht gefunden oder gehört einem anderen Benutzer",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "Ungültige Eingabe; JSON enthält error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Job": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "status_url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "importing",
+              "running",
+              "completed",
+              "failed"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "speakers": {
+            "type": "string"
+          },
+          "attempt": {
+            "type": "integer"
+          },
+          "size_bytes": {
+            "type": "integer"
+          },
+          "duration_seconds": {
+            "type": "number"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "transcript_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "webhook": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "pending",
+                  "delivered",
+                  "failed",
+                  "cancelled"
+                ]
+              },
+              "attempts": {
+                "type": "integer"
+              },
+              "event_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "admin"
+            ]
+          }
+        }
+      },
+      "JobList": {
+        "type": "object",
+        "required": [
+          "jobs",
+          "page",
+          "pages",
+          "total"
+        ],
+        "properties": {
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "WebhookEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "created_at",
+          "job"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stabile Ereignis-ID; bei mehrfacher Zustellung nur einmal verarbeiten."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "transcription.completed",
+              "transcription.failed"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "job": {
+            "type": "object",
+            "required": [
+              "id",
+              "status",
+              "attempt",
+              "status_url",
+              "transcript_url"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "completed",
+                  "failed"
+                ]
+              },
+              "attempt": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "status_url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "transcript_url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri",
+                "description": "Bei Fehler null. Downloads benötigen einen persönlichen Bearer-Token."
+              }
+            }
+          }
+        },
+        "example": {
+          "id": "d46f3d98-d76f-41f1-9328-eec431d22118",
+          "type": "transcription.completed",
+          "created_at": "2026-10-07T12:00:00+00:00",
+          "job": {
+            "id": "f55e4c38-d115-4b38-b62b-5b2dc605b9fa",
+            "status": "completed",
+            "attempt": 1,
+            "status_url": "https://audio.example.com/api/v1/jobs/f55e4c38-d115-4b38-b62b-5b2dc605b9fa",
+            "transcript_url": "https://audio.example.com/api/v1/jobs/f55e4c38-d115-4b38-b62b-5b2dc605b9fa/transcript?format=txt"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Konto",
+      "description": "Authentifizierten Benutzer prüfen."
+    },
+    {
+      "name": "Aufträge",
+      "description": "Eigene Aufnahmen und Transkripte."
+    },
+    {
+      "name": "Spezifikation",
+      "description": "Maschinenlesbare Schnittstellenbeschreibung."
+    }
+  ],
+  "webhooks": {
+    "transcriptionFinished": {
+      "post": {
+        "operationId": "receiveTranscriptionEvent",
+        "summary": "Transkription abgeschlossen oder fehlgeschlagen",
+        "description": "Ausgehender POST an deine `webhook_url`. Diesen Endpunkt implementiert der Empfänger.\n\nDie Anwendung sendet ein JSON-Ereignis vom Typ `transcription.completed` oder `transcription.failed` an die beim Upload angegebene HTTPS-URL. Der JSON-Body enthält die Ereignis-ID, den Zeitpunkt und den Auftrag mit Status und Download-Adresse. Das vollständige Schema steht unter «Webhooks».\n\nOhne eigenen `webhook_secret` wird ein Schlüssel erzeugt. `webhook_signing_secret` wird nur in der Upload-Antwort ausgegeben und muss beim Empfänger sicher gespeichert werden. Der Bearer-Token wird nie mitgesendet.\n\n- `X-Audio-Event-Id`: Ereignis-UUID (auch als `id` im signierten JSON-Body).\n- `X-Audio-Timestamp`: Unix-Zeitstempel in Sekunden.\n- `X-Audio-Signature`: `sha256=` gefolgt vom hexadezimalen HMAC-SHA256 über `timestamp + \".\" + unveränderte UTF-8-Body-Bytes`, mit dem Webhook-Schlüssel als UTF-8-Bytes.\n\nDie Signatur vor dem Parsen mit einem Vergleich in konstanter Zeit prüfen. Nur Zeitstempel innerhalb von z. B. fünf Minuten akzeptieren und die signierte Ereignis-ID zur Erkennung mehrfach zugestellter Nachrichten verwenden. Das Ereignis mit HTTP 2xx bestätigen; die Verarbeitung kann danach asynchron erfolgen.\n\nEs gibt bis zu sechs Zustellversuche, mit Abständen von 30 Sekunden, 2 Minuten, 10 Minuten, 30 Minuten und 2 Stunden. Wiederholungen behalten dieselbe Ereignis-ID und denselben Body, erhalten aber einen neuen Signatur-Zeitstempel. Weiterleitungen werden nicht verfolgt. Private Zieladressen benötigen eine Freigabe durch den Betreiber. `job.webhook` zeigt den Zustellstatus; eine fehlgeschlagene Zustellung ändert den Transkriptionsstatus nicht.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Audio-Event-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Audio-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "X-Audio-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Ereignis angenommen. Mehrfachzustellungen mit derselben signierten Ereignis-ID ebenfalls bestätigen."
+          },
+          "default": {
+            "description": "Zustellung wird innerhalb des Retry-Limits wiederholt."
+          }
+        }
+      }
+    }
+  }
+}

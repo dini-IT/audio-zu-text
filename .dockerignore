@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+.env
+.git
+.venv
+data
+backups
+tls
+__pycache__
+**/__pycache__
+.pytest_cache
+*.pyc
+
+# Local configuration, credentials and operator artifacts.
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.cookies
+*.dump
+*.sql
+*.sqlite
+*.sqlite3
+*.mp3
+*.m4a
+*.wav
+*.mp4
+*.opus
+*.flac
+*.ogg
+*.webm
+.venv-*/
+private/
+reports/
+
+# Documentation and CI files are part of the corresponding-source archive.
+.idea
+
+# Operator-provided logos are runtime configuration.
+branding/

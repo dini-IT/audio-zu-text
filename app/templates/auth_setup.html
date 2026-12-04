@@ -1,0 +1,22 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block title %}Entra einrichten{% endblock %}
+{% block content %}
+<div class="page-content">
+  <section class="page-heading compact"><h1>Entra einrichten</h1></section>
+  <section class="upload-panel settings-panel">
+    <h2>Entra-Anmeldung aktivieren</h2>
+    <ol class="setup-steps">
+      <li>In <a href="https://entra.microsoft.com/" target="_blank" rel="noopener noreferrer">Microsoft Entra</a> eine App-Registrierung für <strong>{{ branding.name }}</strong> mit Konten aus <strong>nur diesem Mandanten</strong> anlegen.</li>
+      <li>Unter «Authentifizierung» die Plattform <strong>Web</strong> hinzufügen und beide Umleitungs-URIs eintragen:<code class="copy-value">{{ base_url }}/auth/callback</code><code class="copy-value">{{ base_url }}/m365/callback</code></li>
+      <li>Unter «App-Rollen» zwei Rollen mit zulässigen Mitgliedstypen <strong>Benutzer/Gruppen</strong> anlegen. Die Werte müssen exakt <code>Audio.User</code> und <code>Audio.Admin</code> lauten. Audio.Admin enthält auch die normalen Benutzerfunktionen.</li>
+      <li>Unter «Unternehmensanwendungen» → diese Anwendung → «Eigenschaften» <strong>Zuweisung erforderlich? Ja</strong> einstellen. Unter «Benutzer und Gruppen» dein Konto ausdrücklich der Rolle <strong>Audio.Admin</strong> zuweisen; weitere Konten der Rolle Audio.User.</li>
+      <li>Für OneDrive und SharePoint unter «API-Berechtigungen» → Microsoft Graph die <strong>delegierten</strong> Berechtigungen <code>Files.Read</code> und <code>Sites.Read.All</code> hinzufügen. Die Zustimmung richtet sich nach den Vorgaben eures Mandanten. Der Dateizugriff wird in der Anwendung separat verbunden.</li>
+      <li>Unter «Zertifikate &amp; Geheimnisse» einen Clientschlüssel erstellen. Im Projektverzeichnis auf dem Docker-Rechner folgenden Befehl ausführen:<code class="copy-value">docker compose exec web python -m app.manage configure-entra</code>Mandanten-ID, Anwendungs-ID und den <strong>Wert</strong> des Clientschlüssels eingeben. Der Schlüssel wird verdeckt eingegeben und verschlüsselt gespeichert.</li>
+      <li>Anmelden und unter «Administration» die vorhandenen lokalen Aufnahmen ausdrücklich deinem Konto zuordnen. Bis dahin bleiben Bestandsaufnahmen geschützt und unsichtbar.</li>
+    </ol>
+    <p class="quiet">Die Ersteinrichtung ist nur direkt auf dem Docker-Rechner möglich. Danach können Administratoren die Entra-Konfiguration in den M365-Einstellungen pflegen. Normale Benutzer sehen dort nur ihre eigene Microsoft-Verbindung.</p>
+    <a class="button primary" href="{{ url_for('auth.login') }}">Zur Anmeldung</a>
+  </section>
+</div>
+{% endblock %}

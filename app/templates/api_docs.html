@@ -1,0 +1,41 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API-Dokumentation · {{ branding.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/swagger-ui/swagger-ui.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='api-docs.css', v='20261204') }}">
+  <link rel="stylesheet" href="{{ url_for('branding.theme') }}">
+  <script src="{{ url_for('static', filename='vendor/swagger-ui/swagger-ui-bundle.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='api-docs.js') }}" defer></script>
+</head>
+<body>
+  <header class="docs-header">
+    <a class="docs-brand" href="{{ url_for('index') }}">{% if branding.logo %}<img src="{{ url_for('branding.logo') }}" width="44" height="44" alt="">{% endif %}<span>{{ branding.name }}{% if branding.tagline %}<small>{{ branding.tagline }}</small>{% endif %}</span></a>
+    <nav aria-label="API-Navigation">
+      <a href="{{ url_for('index') }}">Zur Anwendung</a>
+      <a href="{{ url_for('api_keys.index') }}">API-Token erstellen</a>
+      <a href="{{ url_for('api_docs.specification') }}" download="openapi.json">OpenAPI JSON ↓</a>
+    </nav>
+  </header>
+  <main>
+    <section class="docs-intro" aria-labelledby="docs-heading">
+      <p class="eyebrow">SCHNITTSTELLE · OPENAPI 3.1</p>
+      <h1 id="docs-heading">API-Dokumentation</h1>
+      <p>Lade Aufnahmen hoch, verfolge ihre Verarbeitung und lade fertige Transkripte herunter.
+        Ein signierter Webhook informiert deine Anwendung bei Erfolg oder Fehler.</p>
+      <ol class="docs-steps">
+        <li><strong>Token erstellen</strong><span>Mit Microsoft anmelden und unter <a href="{{ url_for('api_keys.index') }}">API-Zugang</a> einen persönlichen Token erstellen.</span></li>
+        <li><strong>Authentifizieren</strong><span>Unten «Authorize» öffnen und den Token ohne das Präfix «Bearer» einfügen. Er bleibt nur bis zum Neuladen im Speicher dieser Seite.</span></li>
+        <li><strong>Ausprobieren</strong><span>Endpunkt öffnen, «Try it out» wählen und mit «Execute» ausführen. Uploads erzeugen echte Transkriptionsaufträge in deinem Konto.</span></li>
+      </ol>
+    </section>
+    <div id="swagger-ui" data-spec-url="{{ url_for('api_docs.specification') }}"></div>
+    <noscript><p class="docs-intro">Für die interaktive Dokumentation bitte JavaScript aktivieren.
+      Die <a href="{{ url_for('api_docs.specification') }}">OpenAPI-Spezifikation als JSON</a> ist auch direkt verfügbar.</p></noscript>
+  </main>
+  <footer class="docs-footer">{{ branding.name }} · API v0.5 · Swagger UI</footer>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: noscribe-web-test
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: noscribe_test
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U test -d noscribe_test']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  tests:
+    build:
+      context: .
+      target: test
+    environment:
+      TEST_DATABASE_URL: postgresql+psycopg://test:test@db/noscribe_test
+      POSTGRES_HOST: db
+      POSTGRES_DB: noscribe_test
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      SECRET_KEY: isolated-test-secret
+      DATA_DIR: /tmp/test-data
+    depends_on:
+      db:
+        condition: service_healthy
+

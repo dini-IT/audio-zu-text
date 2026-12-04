@@ -1,0 +1,31 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+:root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--navy, #1f2937); background: #f5f6f8; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--brand, #2563eb); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--brand, #2563eb); outline-offset: 4px; }
+.docs-header { background: #fff; border-bottom: 1px solid #e2e5eb; padding: 22px max(24px, calc((100% - 1240px) / 2)); display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.docs-brand { color: var(--navy, #1f2937); text-decoration: none; font-size: 23px; font-weight: 750; overflow-wrap: anywhere; }
+.docs-brand span { display: block; font-size: 13px; font-weight: 500; margin-top: 3px; }
+.docs-header nav { display: flex; flex-wrap: wrap; gap: 20px; font-size: 14px; }
+.docs-intro { max-width: 1280px; margin: 0 auto; padding: 42px 20px 12px; }
+.eyebrow { color: var(--brand, #2563eb); font-size: 12px; letter-spacing: 1.5px; font-weight: 700; }
+h1 { font-size: clamp(28px, 4vw, 42px); letter-spacing: -1px; margin: 14px 0; }
+.docs-intro > p:not(.eyebrow) { max-width: 780px; line-height: 1.7; color: #626c80; }
+.docs-steps { list-style-position: inside; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 22px 0; margin: 0; }
+.docs-steps li { background: #fff; border: 1px solid #e2e5eb; border-radius: 10px; padding: 20px; font-size: 14px; }
+.docs-steps strong { margin-left: 4px; }
+.docs-steps span { display: block; margin-top: 10px; color: #626c80; line-height: 1.6; }
+.swagger-ui .info { margin: 25px 0; }
+.swagger-ui .info .title { font-size: 27px; }
+.swagger-ui .scheme-container { background: #fff; box-shadow: none; border-block: 1px solid #e2e5eb; }
+.swagger-ui .opblock { box-shadow: none; }
+.swagger-ui .markdown p, .swagger-ui .markdown li { line-height: 1.6; }
+.docs-footer { max-width: 1280px; margin: 30px auto 0; padding: 24px 20px; border-top: 1px solid #e2e5eb; color: #626c80; font-size: 12px; }
+@media (max-width: 740px) {
+  .docs-header { align-items: flex-start; flex-direction: column; }
+  .docs-steps { grid-template-columns: 1fr; gap: 12px; }
+  .swagger-ui .info .title { font-size: 23px; }
+}
+
+.docs-brand{display:flex;align-items:center;gap:12px}.docs-brand img{object-fit:contain}.docs-brand span{font-size:23px;font-weight:700}.docs-brand small{display:block;font-size:12px;font-weight:500}

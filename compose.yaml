@@ -1,0 +1,198 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: noscribe-web
+
+x-environment: &environment
+  POSTGRES_HOST: db
+  POSTGRES_DB: noscribe
+  POSTGRES_USER: noscribe
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Bitte zuerst ./start.sh ausfuehren}
+  SECRET_KEY: ${SECRET_KEY:?Bitte zuerst ./start.sh ausfuehren}
+  M365_TOKEN_KEY: ${M365_TOKEN_KEY:-}
+  APP_DOMAIN: ${APP_DOMAIN:-audio.test}
+  PORT: ${PORT:-443}
+  M365_TENANT_ID: ${M365_TENANT_ID:-}
+  M365_CLIENT_ID: ${M365_CLIENT_ID:-}
+  M365_CLIENT_SECRET: ${M365_CLIENT_SECRET:-}
+  WEBHOOK_ALLOWED_HOSTS: ${WEBHOOK_ALLOWED_HOSTS:-}
+  WEBHOOK_CA_BUNDLE: ${WEBHOOK_CA_BUNDLE:-}
+  MCP_FILE_HOSTS: ${MCP_FILE_HOSTS:-files.oaiusercontent.com}
+  MCP_FILE_PRIVATE_HOSTS: ${MCP_FILE_PRIVATE_HOSTS:-}
+  MCP_FILE_CA_BUNDLE: ${MCP_FILE_CA_BUNDLE:-}
+  DATA_DIR: /data
+  MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-500}
+  NOSCRIBE_MODEL: ${NOSCRIBE_MODEL:-large-v3-turbo}
+  NOSCRIBE_MODEL_REPO: ${NOSCRIBE_MODEL_REPO:-}
+  JOB_TIMEOUT_SECONDS: ${JOB_TIMEOUT_SECONDS:-21600}
+  BRAND_NAME: ${BRAND_NAME:-Audio-zu-Text}
+  BRAND_TAGLINE: ${BRAND_TAGLINE:-}
+  BRAND_PRIMARY_COLOR: ${BRAND_PRIMARY_COLOR:-#1f2937}
+  BRAND_ACCENT_COLOR: ${BRAND_ACCENT_COLOR:-#2563eb}
+  BRAND_LOGO: ${BRAND_LOGO:-}
+  TZ: Europe/Zurich
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: noscribe
+      POSTGRES_USER: noscribe
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Bitte zuerst ./start.sh ausfuehren}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U noscribe -d noscribe']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      target: web
+    environment: *environment
+    command: [alembic, upgrade, head]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backfill:
+    build:
+      context: .
+      target: web
+    environment: *environment
+    command: [python, -m, app.backfill]
+    volumes:
+      - ${DATA_PATH:-./data}:/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      target: web
+    environment:
+      <<: *environment
+      TRUST_PROXY: 'true'
+    expose:
+      - '5000'
+    volumes:
+      - ${DATA_PATH:-./data}:/data
+      - ${BRANDING_PATH:-./branding}:/branding:ro
+    depends_on:
+      backfill:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, 'import os, urllib.request; urllib.request.urlopen(urllib.request.Request("http://localhost:5000/healthz", headers={"Host": os.environ["APP_DOMAIN"]}))']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mcp:
+    build:
+      context: .
+      target: mcp
+    environment: *environment
+    expose:
+      - '8000'
+    volumes:
+      - ${DATA_PATH:-./data}:/data
+    depends_on:
+      backfill:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, 'import os, urllib.request; urllib.request.urlopen(urllib.request.Request("http://localhost:8000/healthz", headers={"Host": os.environ["APP_DOMAIN"]}))']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  importer:
+    build:
+      context: .
+      target: web
+    environment: *environment
+    command: [python, -m, app.file_importer]
+    volumes:
+      - ${DATA_PATH:-./data}:/data
+    depends_on:
+      backfill:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, 'import time; from pathlib import Path; assert time.time() - Path("/tmp/importer-heartbeat").stat().st_mtime < 60']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine@sha256:d44355d3c2149dc580ce2cac735955d1c08d3d00882c30489c241aa51a5c10d9
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-audio.test}
+      PORT: ${PORT:-443}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-500}
+    ports:
+      - '${BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-80}:80'
+      - '${BIND_ADDRESS:-127.0.0.1}:${PORT:-443}:443'
+    volumes:
+      - ${CADDY_CONFIG:-./caddy/Caddyfile}:/etc/caddy/Caddyfile:ro
+      - ./tls/${APP_DOMAIN:-audio.test}.crt:/etc/caddy/tls/server.crt:ro
+      - ./tls/${APP_DOMAIN:-audio.test}.key:/etc/caddy/tls/server.key:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      mcp:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:2019/config/']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  notifier:
+    build:
+      context: .
+      target: web
+    environment: *environment
+    command: [python, -m, app.notifier]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, 'import time; from pathlib import Path; assert time.time() - Path("/tmp/notifier-heartbeat").stat().st_mtime < 60']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      target: worker
+    environment: *environment
+    volumes:
+      - ${DATA_PATH:-./data}:/data
+      - model-cache:/models
+    depends_on:
+      backfill:
+        condition: service_completed_successfully
+    init: true
+    stop_grace_period: 30s
+    healthcheck:
+      test: [CMD, python, -c, 'import time; from pathlib import Path; assert time.time() - Path("/tmp/worker-heartbeat").stat().st_mtime < 60']
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  model-cache:
+  caddy-data:
+  caddy-config:

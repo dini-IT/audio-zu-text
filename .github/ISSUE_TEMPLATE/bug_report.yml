@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Fehler melden
+description: Ein reproduzierbares Problem mit der Anwendung melden.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sicherheitsprobleme bitte gemäss SECURITY.md vertraulich melden.
+        Keine Tokens, Cookies, echten Aufnahmen oder Transkripte einfügen.
+  - type: input
+    id: version
+    attributes:
+      label: Version oder Commit
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Umgebung
+      description: Betriebssystem, Architektur und Docker-/Compose-Version; keine internen Zugangsdaten.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Schritte zur Reproduktion
+      description: Nach Möglichkeit mit einer synthetischen Testaufnahme.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Erwartetes und beobachtetes Verhalten
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Bereinigte Fehlermeldung
+      description: Geheimnisse, signierte URLs, Personenangaben und Audioinhalte entfernen.
+      render: text

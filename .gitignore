@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+.env
+.venv/
+.venv-mcp/
+data/
+backups/
+tls/
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+
+# Local configuration, credentials and operator artifacts.
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.cookies
+*.dump
+*.sql
+*.sqlite
+*.sqlite3
+*.mp3
+*.m4a
+*.wav
+*.mp4
+*.opus
+*.flac
+*.ogg
+*.webm
+.venv-*/
+private/
+reports/
+
+# Per-developer editor configuration.
+.idea/
+
+# Operator-provided logos are runtime configuration.
+branding/

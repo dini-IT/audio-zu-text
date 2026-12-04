@@ -1,0 +1,23 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block title %}Microsoft 365{% endblock %}
+{% block content %}
+<div class="page-content">
+  <section class="page-heading compact"><h1>Microsoft 365</h1><p class="lead">Audiodateien aus OneDrive und SharePoint auswählen.</p></section>
+  {% if not connection %}
+  <section class="upload-panel"><h2>Microsoft-Konto verbinden</h2><p>Nach der Anmeldung kannst du deine OneDrive-Ordner und SharePoint-Dokumentbibliotheken durchsuchen.</p><a class="button primary" href="{{ url_for('m365.settings_page') }}">Microsoft 365 einrichten</a></section>
+  {% else %}
+  <section class="upload-panel" id="m365-browser">
+    <div class="section-title"><h2>Audiodateien auswählen</h2><a class="text-link" href="{{ url_for('m365.settings_page') }}">{{ connection.username }}</a></div>
+    <div class="cloud-toolbar"><div class="field"><label for="cloud-source">Quelle</label><select id="cloud-source"><option value="onedrive">OneDrive</option><option value="sharepoint">SharePoint</option></select></div><form id="cloud-search" class="cloud-search"><label for="cloud-query">Dateien suchen</label><div><input type="search" id="cloud-query" placeholder="Name oder Suchbegriff"><button class="button" type="submit">Suchen</button></div></form></div>
+    <div class="cloud-location"><button class="button small" id="cloud-back" type="button" disabled>← Zurück</button><span id="cloud-location" aria-live="polite">OneDrive</span></div>
+    <p id="cloud-message" role="status"></p><div id="cloud-files" aria-live="polite"></div>
+    <button class="button small" id="cloud-more" type="button" hidden>Weitere Ergebnisse laden ↓</button>
+    <p class="quiet">Angezeigt werden Ordner und unterstützte Audiodateien bis {{ max_upload_mb }} MB. Die Suche umfasst Unterordner; kürzlich geänderte Dateien können im Microsoft-Suchindex noch fehlen.</p>
+    <div class="selection-summary"><strong id="cloud-selected">0 Dateien ausgewählt</strong><button class="text-button" type="button" id="cloud-clear">Auswahl leeren</button></div>
+    <form id="cloud-enqueue"><div class="form-bottom"><div class="field"><label for="cloud-language">Sprache</label><select id="cloud-language">{% for value, label in languages.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div><div class="field"><label for="cloud-speakers">Sprechererkennung</label><select id="cloud-speakers">{% for value, label in speakers.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div><button class="button primary" type="submit" id="cloud-submit" disabled>Auswahl transkribieren</button></div></form>
+    <p class="form-error" id="cloud-error" role="alert" hidden></p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

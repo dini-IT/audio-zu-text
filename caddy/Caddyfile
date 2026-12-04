@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+{
+	# Keep the existing certificate; public DNS/ACME is not part of this deployment.
+	auto_https off
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://{$APP_DOMAIN}:443 {
+	tls /etc/caddy/tls/server.crt /etc/caddy/tls/server.key
+
+	request_body {
+		max_size {$MAX_UPLOAD_MB:500}MiB
+	}
+
+	@mcp path /mcp /mcp/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
+	handle @mcp {
+		reverse_proxy http://mcp:8000 {
+			header_up Host {http.request.hostport}
+			header_up -X-Forwarded-Host
+			header_up -X-Forwarded-Port
+			header_up -Forwarded
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy http://web:5000 {
+			# Preserve the public Host, including a nonstandard public port if configured.
+			header_up Host {http.request.hostport}
+			# Caddy sets X-Forwarded-Proto from the actual HTTPS connection.
+			header_up -X-Forwarded-Host
+			header_up -X-Forwarded-Port
+			header_up -Forwarded
+			transport http {
+				dial_timeout 10s
+				response_header_timeout 180s
+			}
+		}
+	}
+}
+
+http://{$APP_DOMAIN}:80 {
+	map {$PORT:443} {canonical_origin} {
+		443 https://{$APP_DOMAIN}
+		default https://{$APP_DOMAIN}:{$PORT:443}
+	}
+	redir {canonical_origin}{uri} 308
+}
+
+# Never forward requests with an unrelated Host header to the application.
+:80, :443 {
+	respond "Unzulässiger Host." 421
+}

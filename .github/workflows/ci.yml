@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: CI
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check license declarations
+        run: python3 scripts/check_licenses.py
+      - name: Validate shell scripts
+        run: |
+          sh -n start.sh
+          sh -n scripts/create_local_certificate.sh
+      - name: Validate Compose and build test image
+        run: |
+          docker compose -p audio2text-ci -f compose.test.yaml config --quiet
+          docker compose -p audio2text-ci -f compose.test.yaml build tests
+      - name: Run integration tests
+        run: docker compose -p audio2text-ci -f compose.test.yaml up --abort-on-container-exit --exit-code-from tests
+      - name: Record installed application dependencies
+        run: |
+          mkdir -p release-evidence
+          docker compose -p audio2text-ci -f compose.test.yaml run --rm --no-deps tests \
+            python /usr/share/doc/audio-zu-text/dependency_inventory.py > release-evidence/application-dependencies.json
+      - name: Audit application dependencies
+        run: python3 scripts/audit_dependencies.py release-evidence/application-dependencies.json --output release-evidence/application-audit.json
+      - name: Preserve application dependency inventory
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: application-dependencies
+          path: release-evidence/
+          if-no-files-found: error
+      - name: Show test service logs on failure
+        if: failure()
+        run: docker compose -p audio2text-ci -f compose.test.yaml logs --no-color --tail=100
+      - name: Remove isolated test services
+        if: always()
+        run: docker compose -p audio2text-ci -f compose.test.yaml down --volumes --remove-orphans
+
+  worker:
+    name: Worker CPU build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and check native CPU runtime
+        run: docker build --target worker --tag audio2text-worker-ci .
+      - name: Record installed worker dependencies
+        run: |
+          mkdir -p release-evidence
+          docker run --rm audio2text-worker-ci python /usr/share/doc/audio-zu-text/dependency_inventory.py > release-evidence/worker-dependencies.json
+          docker run --rm audio2text-worker-ci ffmpeg -version > release-evidence/ffmpeg-build.txt
+      - name: Audit worker dependencies
+        run: python3 scripts/audit_dependencies.py release-evidence/worker-dependencies.json --output release-evidence/worker-audit.json
+      - name: Preserve worker dependency inventory
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: worker-dependencies
+          path: release-evidence/
+          if-no-files-found: error
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install checksum-verified Gitleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --output gitleaks.tar.gz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check --strict
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Scan repository history
+        run: '"$RUNNER_TEMP/gitleaks" git . --redact --log-opts=--all --no-banner'

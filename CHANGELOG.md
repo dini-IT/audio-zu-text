@@ -1,0 +1,51 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+# Änderungsprotokoll
+
+## 0.1.0-beta.1 – erste Beta
+
+### Quellcodeangebot und Modellnachweise
+
+- Öffentlicher Quellcode-Download des jeweiligen Docker-Builds im Seitenfuss;
+  Betriebsdaten und Geheimnisse sind vom Archiv ausgeschlossen.
+- Geprüfte Revisionen der beiden Whisper-Modelle sowie erhaltene Modellkarten,
+  MIT-/CC-BY-4.0-Lizenztexte und Namensnennungen.
+- Installierte Python-/Debian-Abhängigkeiten und FFmpeg-Builddaten als CI-Artefakte.
+
+### Sicherheitskorrekturen
+
+- Flask, cryptography, Requests, PyJWT und Pillow auf korrigierte Versionen
+  aktualisiert; dazu kompatible MSAL-Version sowie aktuelle Build-/Testwerkzeuge.
+- Installierte Python-Pakete werden in CI gegen veröffentlichte Advisories geprüft.
+  Bekannte, eng begrenzte Worker-Ausnahmen sind in [security-review.md](docs/security-review.md) dokumentiert.
+
+### Installation und Build
+
+- CPU-Versionen von PyTorch, Torchaudio und TorchCodec bleiben auch beim
+  Installieren der noScribe-Abhängigkeiten festgelegt. Eine neuere Unterabhängigkeit
+  konnte zuvor PyTorch unbemerkt durch ein CUDA-Paket ersetzen.
+- Der Worker-Build prüft Paketkonsistenz und native CPU-Imports. Ein eigener
+  CI-Job baut den echten Worker zusätzlich zu den Integrationstests.
+
+### Vorbereitung einer öffentlichen Veröffentlichung
+
+- AGPL-3.0-only für den eigenen Projektinhalt ausdrücklich festgelegt, mit
+  SPDX-Kennzeichnungen, Lizenzprüfung in CI und Hinweisen in den Container-Images.
+- Drittmaterial separat abgegrenzt; Quellcodeangebot der betriebenen Version in
+  die Veröffentlichungskriterien aufgenommen.
+- Dokumentation für unabhängige Installationen, Betrieb und Entwicklung aufgeteilt.
+- Interne Betriebsprotokolle aus der aktuellen Projektdokumentation entfernt.
+- Neutrale Standarddomain `audio.test`; bestehende Installationen müssen ihre
+  bisherige Domain ausdrücklich über `APP_DOMAIN` beibehalten.
+- Upload-Hilfsprogramm verlangt beim Senden eine ausdrücklich gewählte Server-Origin.
+- GitHub Actions für Integrationstests und Secret-Scans; Dependabot für direkte
+  Python-, Docker- und Actions-Abhängigkeiten.
+- Beitrags-, Sicherheits-, Lizenz- und Veröffentlichungshinweise ergänzt.
+
+### Bereits implementierte Anwendungserweiterungen
+
+- `large-v3-turbo` als Standard und `small` als schnelle MCP-Modelloption.
+- Datei- und modellgebundene Freigaben für lokale MCP-Uploads.
+- Neutrale Weboberfläche mit konfigurierbarem Namen, Untertitel, Logo und Farben.
+- README mit vollständiger Betreiberkonfiguration und Getting Started für die erste Transkription.
+
+Release-Umfang, Installation und bekannte Grenzen: [Beta-Notizen](docs/beta-release.md).

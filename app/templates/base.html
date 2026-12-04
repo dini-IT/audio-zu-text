@@ -1,0 +1,47 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% from "_icons.html" import icon %}
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="{{ branding.primary_color }}">
+  <title>{% block title %}Aufnahmen{% endblock %} · {{ branding.name }}</title>
+  {% if branding.logo %}<link rel="icon" href="{{ url_for('branding.logo') }}">{% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204') }}">
+  <link rel="stylesheet" href="{{ url_for('branding.theme') }}">
+  <script src="{{ url_for('static', filename='app.js', v='20261204') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Zum Inhalt</a>
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="{{ branding.name }} Startseite">
+      {% if branding.logo %}<img src="{{ url_for('branding.logo') }}" width="48" height="48" alt="">{% endif %}
+      <span>{{ branding.name }}{% if branding.tagline %}<small>{{ branding.tagline }}</small>{% endif %}</span>
+    </a>
+    <button class="nav-toggle button small" type="button" aria-controls="primary-nav" aria-expanded="false">{{ icon('menu') }} Menü</button>
+    <nav id="primary-nav" aria-label="Hauptnavigation">
+      {% if current_user %}
+      <p class="nav-label">Transkription</p>
+      <a class="nav-item {{ 'active' if request.endpoint == 'index' else '' }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %} href="{{ url_for('index') }}">{{ icon('list') }} Meine Aufnahmen</a>
+      <a class="nav-item" href="{{ url_for('index') }}#upload">{{ icon('plus') }} Neue Transkription</a>
+      <a class="nav-item {{ 'active' if request.endpoint == 'm365.browser' else '' }}" {% if request.endpoint == 'm365.browser' %}aria-current="page"{% endif %} href="{{ url_for('m365.browser') }}">{{ icon('cloud') }} Microsoft 365</a>
+      <p class="nav-label">Verwaltung</p>
+      <a class="nav-item {{ 'active' if request.endpoint == 'm365.settings_page' else '' }}" {% if request.endpoint == 'm365.settings_page' %}aria-current="page"{% endif %} href="{{ url_for('m365.settings_page') }}">{{ icon('settings') }} M365-Einstellungen</a>
+      <a class="nav-item {{ 'active' if request.blueprint == 'api_keys' else '' }}" {% if request.blueprint == 'api_keys' %}aria-current="page"{% endif %} href="{{ url_for('api_keys.index') }}">{{ icon('key') }} API-Zugang</a>
+      <a class="nav-item {{ 'active' if request.blueprint == 'mcp_settings' else '' }}" {% if request.blueprint == 'mcp_settings' %}aria-current="page"{% endif %} href="{{ url_for('mcp_settings.index') }}">{{ icon('link') }} KI-Anbindung</a>
+      {% if is_admin %}<a class="nav-item {{ 'active' if request.blueprint == 'admin' else '' }}" {% if request.blueprint == 'admin' %}aria-current="page"{% endif %} href="{{ url_for('admin.index') }}">{{ icon('users') }} Administration</a>{% endif %}
+      {% else %}<a class="nav-item active" href="{{ url_for('auth.login') }}">Mit Microsoft anmelden</a>{% endif %}
+      <a class="nav-item" href="{{ url_for('api_docs.index') }}">{{ icon('book') }} API-Dokumentation</a>
+    </nav>
+    <div class="sidebar-footer">Verarbeitung auf dem<br>eigenen Server</div>
+  </aside>
+  <main class="main" id="main-content">
+    <header class="topbar"><span>Audio-zu-Text</span>{% if current_user %}<div class="account-menu"><span>{{ current_user.display_name }}</span><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button small" type="submit">Abmelden</button></form></div>{% endif %}</header>
+    {% for category, message in get_flashed_messages(with_categories=true) %}<div class="flash {{ category }}" role="status">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+    <footer class="page-footer"><span>{{ branding.name }}</span><a href="{{ url_for('source.download') }}">Quellcode · AGPL-3.0</a><span>Transkription mit noScribe</span></footer>
+  </main>
+</body>
+</html>

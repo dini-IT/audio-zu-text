@@ -1,0 +1,14 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block title %}API-Zugang{% endblock %}
+{% block content %}
+<div class="page-content">
+  <section class="page-heading"><h1>API-Zugang</h1><p class="lead">Persönliche Tokens für den Zugriff aus anderen Anwendungen.</p></section>
+  {% if new_token %}<section class="upload-panel settings-panel" role="status"><h2>Neuer API-Token</h2><p>Kopiere den Token jetzt in deine Anwendung. Er wird nur bei der Erstellung angezeigt.</p><pre class="api-secret">{{ new_token }}</pre></section>{% endif %}
+  <section class="upload-panel settings-panel"><h2>Token erstellen</h2><p>Jeder Token greift ausschliesslich auf deine eigenen Aufnahmen und Transkripte zu. Du kannst ihn jederzeit widerrufen.</p>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="form-bottom"><div class="field"><label for="name">Name</label><input id="name" name="name" maxlength="120" placeholder="z. B. n8n" required></div><div class="field"><label for="days">Gültigkeit in Tagen</label><input id="days" type="number" name="days" min="1" max="365" value="90" required></div><button class="button primary" type="submit">Token erstellen</button></div></form>
+  </section>
+  <section class="recordings-section"><h2>Tokens</h2>{% if tokens %}<div class="api-token-list">{% for token in tokens %}<div class="job-row"><div class="job-info"><strong>{{ token.name }}</strong><p class="quiet">{{ token.prefix }}… · gültig bis {{ token.expires_at.strftime('%d.%m.%Y') }}{% if token.last_used_at %} · zuletzt verwendet {{ token.last_used_at.strftime('%d.%m.%Y %H:%M') }} UTC{% endif %}</p></div>{% if token.revoked_at %}<span>Widerrufen</span>{% elif token.expires_at <= now %}<span>Abgelaufen</span>{% else %}<form method="post" action="{{ url_for('api_keys.revoke', token_id=token.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button small" type="submit">Widerrufen</button></form>{% endif %}</div>{% endfor %}</div>{% else %}<p>Noch keine API-Tokens vorhanden.</p>{% endif %}</section>
+  <section class="recordings-section"><h2>Verwendung</h2><p>Basisadresse: <code>{{ api_url }}</code></p><p>Authentifizierung: <code>Authorization: Bearer DEIN_API_TOKEN</code></p><p><code>POST /jobs</code> nimmt ein Multipart-Formular mit <code>audio</code>, optional <code>language</code>, <code>speakers</code> und <code>webhook_url</code> an. Die Antwort enthält die Auftrags-ID und die Statusadresse. <code>GET /jobs/ID/transcript?format=txt</code> lädt das fertige Transkript herunter.</p><p>Webhooks melden Erfolg oder Fehler. Die Signatur wird mit dem bei der Auftragserstellung ausgegebenen Webhook-Schlüssel geprüft.</p><p><a href="{{ url_for('api_docs.index') }}">Interaktive API-Dokumentation öffnen</a> · <a href="{{ url_for('api_docs.specification') }}">OpenAPI JSON</a></p></section>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block title %}Hinweis{% endblock %}
+{% block content %}<div class="page-content"><section class="processing-panel"><p class="eyebrow">HINWEIS {{ code }}</p><h1>Anfrage nicht möglich</h1><p>{{ message }}</p><a class="button primary" href="{{ url_for('index') }}">Zurück zu den Aufnahmen</a></section></div>{% endblock %}
+
