@@ -1,6 +1,14 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## 0.1.0 – 5. Dezember 2026
+
+Erster stabiler Quellcode-Release mit dem Funktionsstand von Beta 3 und
+Datenbankschema `006`. Auf zwei Linux-Installationen wurden die
+Wiederherstellung und die Transkription über die Weboberfläche geprüft.
+Ein zusätzlicher MCP-Auftrag lieferte für dieselbe Aufnahme denselben Wortlaut
+und Zeitstempel wie der Webtest. [Release-Notizen und Upgrade](docs/release-0.1.0.md)
+
 ## 0.1.0-beta.3 – 4. Dezember 2026
 
 - Transkriptionsengine von noScribe 0.7.2 auf den offiziellen Release 0.8 aktualisiert.
