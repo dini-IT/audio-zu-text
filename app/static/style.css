@@ -162,6 +162,21 @@ a.job-row:focus-visible { outline-offset: -3px; }
 .center-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
 .detail-footnote { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 18px; color: var(--muted); font-size: 11px; }
 .source-link { margin: 22px 0; }
+.live-progress-panel { padding: 24px; margin-bottom: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: white; }
+.live-progress-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 16px; }
+.live-progress-heading h2 { margin: 0; font-size: 18px; }
+#processing-percent { color: var(--brand); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#transcription-progress { height: 9px; margin: 0; }
+.live-progress-panel p { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
+#detail-connection:empty { display: none; }
+.live-transcript-panel .transcript-header { flex-wrap: wrap; }
+.live-transcript-panel h2 { margin: 0; }
+.follow-transcript { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; cursor: pointer; }
+.follow-transcript input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); }
+.live-transcript-scroll { max-height: 55vh; min-height: 220px; overflow-y: auto; overscroll-behavior: contain; }
+.live-transcript-scroll:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.live-transcript-empty { padding: 40px 24px; margin: 0; color: var(--muted); text-align: center; font-size: 14px; }
+#live-transcript-text:empty { display: none; }
 /* Settings, administration and Microsoft 365 retain their existing controls. */
 .settings-panel { margin-bottom: 24px; }
 .settings-panel > h2 { margin-bottom: 12px; }

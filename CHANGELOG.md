@@ -3,6 +3,8 @@
 
 ## Noch nicht veröffentlicht
 
+- Live-Transkript und prozentualer Fortschritt in der Auftragsansicht, einschliesslich
+  Sprechererkennung, automatischem Nachführen und Wiederaufnahme nach einem Neuladen.
 - Aufgeräumte Navigation mit hervorgehobener neuer Transkription, gebündelten
   Einstellungen und aktiver Bereichsmarkierung auch auf Transkriptseiten.
 - Debian 13 (Trixie) als Basis für die Anwendungscontainer und PostgreSQL 17,
