@@ -1,6 +1,25 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## Noch nicht veröffentlicht
+
+- Transkriptionsengine von noScribe 0.7.2 auf den offiziellen Release 0.8 aktualisiert.
+
+- Persönliche Aufbewahrungsfrist und zentrale Administrator-Höchstfrist unter
+  Einstellungen → Aufbewahrung. Standardmässig ausgeschaltet; bei zwei gesetzten
+  Fristen gilt die kürzere. Beendete Aufnahmen samt Transkripten und Arbeitsdateien
+  werden nach Fristablauf über den vorhandenen Importer entfernt.
+- Wartende und laufende Aufträge in Weboberfläche, REST und MCP abbrechen.
+  Der Status bestätigt den Abbruch erst nach dem Beenden der Verarbeitung;
+  Originalaufnahmen bleiben für einen neuen Versuch erhalten.
+- Schema-Migration `006` für die optionalen Fristen und Abbruchstatus.
+  Beim Update aktive Aufträge auslaufen lassen und alle Anwendungsdienste aus
+  demselben Quellstand neu bauen und starten.
+- Warteschlangenposition und grobe Wartezeit bis zum Start in Auftragsliste,
+  Detailansicht sowie REST- und MCP-Status. Schätzungen berücksichtigen verfügbare
+  Worker, Audiodauer, Modell und Sprechererkennung. Bei fehlender Datengrundlage
+  oder unterbrochener Verarbeitung wird keine Wartezeit erfunden.
+
 ## 0.1.0-beta.2 – 4. Dezember 2026
 
 - Live-Transkript und prozentualer Fortschritt in der Auftragsansicht, einschliesslich

@@ -50,7 +50,7 @@ def prepare_webhook(url, supplied_secret, settings):
 
 
 def enqueue_webhook(db, job):
-    if not job.webhook_url_ciphertext or job.status not in {"completed", "failed"}:
+    if not job.webhook_url_ciphertext or job.status not in {"completed", "failed", "cancelled"}:
         return
     identity = uuid.uuid4()
     now = utcnow()

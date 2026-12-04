@@ -10,9 +10,11 @@ from pathlib import Path
 
 from sqlalchemy import func, select, text
 
-from .models import Job, Transcript, User, WebhookDelivery
+from .models import Job, Transcript, User, WebhookDelivery, utcnow
 from .storage import ALLOWED_EXTENSIONS, job_dir, probe_audio
 from .transcription_models import MODEL_REPOSITORIES
+from .queue_status import queue_status
+from .webhooks import enqueue_webhook
 
 logger = logging.getLogger(__name__)
 LANGUAGES = {"auto": "Automatisch erkennen", "de": "Deutsch", "en": "Englisch", "fr": "Französisch", "it": "Italienisch", "es": "Spanisch", "pt": "Portugiesisch", "nl": "Niederländisch", "tr": "Türkisch", "uk": "Ukrainisch"}
@@ -101,16 +103,19 @@ class JobService:
         with self.sessions() as db:
             total = db.scalar(select(func.count()).select_from(self.query().subquery()))
             jobs = db.scalars(self.query().order_by(Job.created_at.desc()).offset((page - 1) * 20).limit(20)).all()
-        return dict(jobs=[self.serialize(job) for job in jobs], page=page, total=total, pages=max(1, (total + 19) // 20))
+        queues = queue_status(self.sessions, jobs)
+        return dict(jobs=[self.serialize(job, queues=queues) for job in jobs], page=page, total=total, pages=max(1, (total + 19) // 20))
 
-    def serialize(self, job):
+    def serialize(self, job, *, queues=None):
+        if queues is None:
+            queues = queue_status(self.sessions, [job])
         endpoint = self.settings.base_url + "/api/v1/jobs/" + str(job.id)
         delivery = None
         if job.webhook_url_ciphertext:
             with self.sessions() as db:
                 event = db.scalar(select(WebhookDelivery).where(WebhookDelivery.job_id == job.id,
                     WebhookDelivery.job_attempt == job.attempts,
-                    Job.status.in_(["completed", "failed"])).join(Job, Job.id == WebhookDelivery.job_id)
+                    Job.status.in_(["completed", "failed", "cancelled"])).join(Job, Job.id == WebhookDelivery.job_id)
                     .order_by(WebhookDelivery.created_at.desc()).limit(1))
             delivery = {"status": event.status if event else "waiting", "attempts": event.attempts if event else 0,
                         "event_id": str(event.id) if event else None}
@@ -119,7 +124,26 @@ class JobService:
             created_at=job.created_at.isoformat(), finished_at=job.finished_at.isoformat() if job.finished_at else None,
             error=job.error, attempt=job.attempts, status_url=endpoint,
             transcript_url=endpoint + "/transcript?format=txt" if job.status == "completed" else None,
-            url=self.settings.base_url + "/jobs/" + str(job.id), webhook=delivery)
+            url=self.settings.base_url + "/jobs/" + str(job.id), webhook=delivery, queue=queues.get(job.id))
+
+    def cancel(self, job_id):
+        identity = self.get(job_id).id
+        with self.sessions.begin() as db:
+            job = db.scalar(self.query().where(Job.id == identity).with_for_update(of=Job))
+            if not job:
+                raise ServiceError("Diese Aufnahme wurde nicht gefunden.", 404, "not_found")
+            if job.status in {"cancelling", "cancelled"}:
+                return job
+            if job.status not in {"queued", "importing", "running"}:
+                raise ServiceError("Dieser Auftrag ist bereits beendet.", 409, "not_active")
+            job.error = None
+            if job.status == "queued":
+                job.status, job.finished_at = "cancelled", utcnow()
+                job.lease_token = job.remote_url_ciphertext = None
+                enqueue_webhook(db, job)
+            else:
+                job.status = "cancelling"
+            return job
 
     def transcript(self, job_id, kind="txt", offset=None, limit=12000):
         job = self.get(job_id)

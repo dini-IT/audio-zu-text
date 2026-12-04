@@ -1,0 +1,35 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block title %}Aufbewahrung{% endblock %}
+{% block content %}
+<div class="page-content">
+  <section class="page-heading compact"><h1>Aufbewahrung</h1><p class="lead">Audioaufnahmen und Transkripte automatisch entfernen.</p></section>
+  <section class="upload-panel settings-panel">
+    <h2>Meine Aufnahmen</h2>
+    <p>{% if effective %}Aktuell: Löschung <strong>{{ effective }} Tage nach Ende der Verarbeitung</strong>.{% else %}Die automatische Löschung ist ausgeschaltet.{% endif %}</p>
+    {% if central %}<p class="quiet">Zentrale Höchstfrist: {{ central }} Tage. Eine kürzere persönliche Frist hat Vorrang.</p>{% endif %}
+    <form method="post" action="{{ url_for('retention_settings.personal') }}" class="settings-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field retention-days"><label for="personal-days">Persönliche Frist in Tagen</label><input id="personal-days" name="days" type="number" min="1" max="3650" step="1" value="{{ personal if personal is not none else '' }}" placeholder="Keine persönliche Frist" aria-describedby="personal-help"></div>
+      <p class="quiet" id="personal-help">Leer lassen: keine persönliche Frist. Eine zentrale Höchstfrist gilt weiterhin.</p>
+      <label class="retention-confirm"><input type="checkbox" name="confirm" value="delete-expired">Ich bestätige die automatische endgültige Löschung nach dieser Frist, auch für bereits gespeicherte Aufnahmen.</label>
+      <button type="submit" class="button primary">Persönliche Frist speichern</button>
+    </form>
+  </section>
+  {% if is_admin %}
+  <section class="upload-panel settings-panel">
+    <h2>Zentrale Höchstfrist</h2>
+    <p>Gilt für alle Aufnahmen dieser Installation. Benutzer können eine kürzere, aber keine längere Aufbewahrung festlegen.</p>
+    <form method="post" action="{{ url_for('retention_settings.global_policy') }}" class="settings-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field retention-days"><label for="global-days">Maximale Aufbewahrung in Tagen</label><input id="global-days" name="days" type="number" min="1" max="3650" step="1" value="{{ central if central is not none else '' }}" placeholder="Keine zentrale Frist" aria-describedby="global-help"></div>
+      <p class="quiet" id="global-help">Leer lassen: keine zentrale Frist. Persönliche Fristen gelten weiterhin.</p>
+      <label class="retention-confirm"><input type="checkbox" name="confirm" value="delete-expired">Ich bestätige die automatische endgültige Löschung abgelaufener Aufnahmen aller Benutzer.</label>
+      <button type="submit" class="button primary">Zentrale Frist speichern</button>
+    </form>
+  </section>
+  {% endif %}
+  <p class="quiet">Die Frist beginnt nach Abschluss, Fehler oder bestätigtem Abbruch. Wartende und laufende Aufträge bleiben erhalten. Die Bereinigung läuft regelmässig im Hintergrund und entfernt auch Vorschauen und Protokolle.</p>
+  <p class="quiet">Die Regel gilt für Daten in dieser App. Quelldateien in Microsoft 365, heruntergeladene Kopien und Backups bleiben erhalten.</p>
+</div>
+{% endblock %}

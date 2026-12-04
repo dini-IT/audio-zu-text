@@ -29,15 +29,19 @@ if ($("#dashboard")) {
       $("#worker-label").textContent = data.worker.label;
       $("#worker-dot").className = `dot ${data.worker.state}`;
       $("#total-count").textContent = Object.values(data.counts).reduce((sum, value) => sum + value, 0);
-      const active = (data.counts.running || 0) + (data.counts.queued || 0) + (data.counts.importing || 0);
-      $("#summary").textContent = `${data.counts.completed || 0} fertig${active ? ` · ${active} in Verarbeitung` : ""}${data.counts.failed ? ` · ${data.counts.failed} fehlgeschlagen` : ""}`;
+      const active = (data.counts.running || 0) + (data.counts.queued || 0) + (data.counts.importing || 0) + (data.counts.cancelling || 0);
+      $("#summary").textContent = `${data.counts.completed || 0} fertig${active ? ` · ${active} in Verarbeitung` : ""}${data.counts.failed ? ` · ${data.counts.failed} fehlgeschlagen` : ""}${data.counts.cancelled ? ` · ${data.counts.cancelled} abgebrochen` : ""}`;
       const list = $("#jobs-list"); list.replaceChildren();
       data.jobs.forEach(job => {
         const row = element("a", "job-row"); row.href = job.url;
         const icon = element("span", "file-icon", "≋"); icon.setAttribute("aria-hidden", "true");
         const info = element("div", "job-info");
         info.append(element("span", "job-name", job.filename), element("div", "job-meta", `${date(job.created_at)} · ${job.duration_seconds ? duration(job.duration_seconds) + " Min." : "Dauer nach Import"} · ${job.language} · ${job.source_label}`));
-        const statusLabel = job.status === "running" && Number.isInteger(job.progress?.percent) ? `${job.status_label} · ${job.progress.percent} %` : job.status_label;
+        let statusLabel = job.status === "running" && Number.isInteger(job.progress?.percent) ? `${job.status_label} · ${job.progress.percent} %` : job.status_label;
+        if (job.queue) {
+          if (Number.isInteger(job.queue.position)) statusLabel += ` · Position ${job.queue.position}`;
+          info.append(element("div", "job-queue", job.queue.wait_label));
+        }
         row.append(icon, info, element("span", `status ${job.status}`, statusLabel), element("span", "row-arrow", "→")); list.append(row);
       });
       $("#empty-state").hidden = data.jobs.length > 0;
@@ -96,7 +100,7 @@ if ($("#dashboard")) {
 }
 
 const detail = $("#job-detail");
-if (detail && ["queued", "importing", "running"].includes(detail.dataset.status)) {
+if (detail && ["queued", "importing", "running", "cancelling"].includes(detail.dataset.status)) {
   const preview = $("#live-transcript-text"), scroll = $("#live-transcript-scroll"), follow = $("#follow-transcript");
   const scrollToLatest = () => {scroll.scrollTop = scroll.scrollHeight;};
   scrollToLatest();
@@ -111,6 +115,16 @@ if (detail && ["queued", "importing", "running"].includes(detail.dataset.status)
       if (!response.ok) throw new Error("connection");
       const data = await response.json();
       if (data.job.status !== detail.dataset.status) {window.location.reload(); return;}
+      const queue = data.job.queue;
+      $("#queue-details").hidden = !queue;
+      $("#transcription-progress").hidden = Boolean(queue) || data.job.status === "cancelling";
+      $("#processing-percent").hidden = Boolean(queue) || data.job.status === "cancelling";
+      if (queue) {
+        const position = Number.isInteger(queue.position) ? `Position ${queue.position}` : "Nach Dateiimport";
+        if ($("#queue-position").textContent !== position) $("#queue-position").textContent = position;
+        if ($("#queue-wait").textContent !== queue.wait_label) $("#queue-wait").textContent = queue.wait_label;
+      }
+      $("#processing-note").textContent = data.job.status === "cancelling" ? "Die Verarbeitung wird beendet. Die Aufnahme bleibt gespeichert." : `${queue ? "Position unter den wartenden Aufträgen · Zeitangabe geschätzt." : "Geschätzter Gesamtfortschritt."} Du kannst diese Seite schliessen.`;
       const progress = data.job.progress;
       if (progress) {
         if ($("#processing-title").textContent !== progress.label) $("#processing-title").textContent = progress.label;
@@ -126,7 +140,10 @@ if (detail && ["queued", "importing", "running"].includes(detail.dataset.status)
         $("#preview-truncated").hidden = !progress.truncated;
       }
       $("#detail-connection").textContent = data.worker.state === "ready" ? "" : data.worker.label;
-    } catch {$("#detail-connection").textContent = "Verbindung unterbrochen. Der Status wird automatisch erneut geprüft.";}
+    } catch {
+      $("#detail-connection").textContent = "Verbindung unterbrochen. Der Status wird automatisch erneut geprüft.";
+      if (!$("#queue-details").hidden) $("#queue-wait").textContent = "Wartezeit wird aktualisiert …";
+    }
     finally {clearTimeout(timeout);}
     setTimeout(poll, 1000);
   }

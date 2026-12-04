@@ -28,8 +28,10 @@ from .local_uploads import bp as local_uploads_blueprint
 from .source import bp as source_blueprint
 from .branding import bp as branding_blueprint
 from .progress import job_progress
+from .queue_status import queue_status as job_queue_status
+from .retention_settings import bp as retention_blueprint
 
-STATUSES = {"queued": "Wartet", "importing": "Wird heruntergeladen", "running": "In Bearbeitung", "completed": "Fertig", "failed": "Fehlgeschlagen"}
+STATUSES = {"queued": "Wartet", "importing": "Wird heruntergeladen", "running": "In Bearbeitung", "cancelling": "Wird abgebrochen", "cancelled": "Abgebrochen", "completed": "Fertig", "failed": "Fehlgeschlagen"}
 
 
 def create_app(settings=None):
@@ -62,13 +64,14 @@ def create_app(settings=None):
     app.register_blueprint(local_uploads_blueprint)
     app.register_blueprint(source_blueprint)
     app.register_blueprint(branding_blueprint)
+    app.register_blueprint(retention_blueprint)
     install_guard(app)
     csrf = CSRFProtect(app)
     csrf.exempt(api_blueprint)
     csrf.exempt(local_uploads_blueprint)
     (settings.data_dir / "recordings").mkdir(parents=True, exist_ok=True)
 
-    def serialize(job, *, include_preview=False):
+    def serialize(job, *, include_preview=False, queue=None):
         return {
             "id": str(job.id), "filename": job.filename, "status": job.status,
             "status_label": STATUSES[job.status], "language": LANGUAGES.get(job.language, job.language),
@@ -77,6 +80,7 @@ def create_app(settings=None):
             "created_at": job.created_at.isoformat(), "error": job.error,
             "attempts": job.attempts, "url": url_for("detail", job_id=job.id),
             "progress": job_progress(settings, job, include_text=include_preview),
+            "queue": queue,
             "source": job.source, "source_label": {"local": "Upload", "onedrive": "OneDrive", "sharepoint": "SharePoint", "mcp": "KI-Upload"}.get(job.source, job.source),
         }
 
@@ -159,7 +163,8 @@ def create_app(settings=None):
             total = session.scalar(select(func.count()).select_from(statement.subquery()))
             rows = session.scalars(statement.order_by(Job.created_at.desc()).offset((page - 1) * 20).limit(20)).all()
             counts = dict(session.execute(select(Job.status, func.count()).where(visibility()).group_by(Job.status)).all())
-            return jsonify(jobs=[serialize(job) for job in rows], total=total, page=page,
+            queues = job_queue_status(sessions, rows)
+            return jsonify(jobs=[serialize(job, queue=queues.get(job.id)) for job in rows], total=total, page=page,
                            pages=max(1, (total + 19) // 20), counts=counts, worker=worker_state(session))
 
     @app.post("/jobs")
@@ -179,12 +184,20 @@ def create_app(settings=None):
                 record = session.get(Transcript, job.id)
                 transcript = record.text_content if record else None
         return render_template("detail.html", job=job, transcript=transcript,
+                               queue=job_queue_status(sessions, [job]).get(job.id),
                                progress=job_progress(settings, job, include_text=True))
 
     @app.get("/api/jobs/<uuid:job_id>")
     def job_status(job_id):
+        job = load_job(job_id)
+        queue = job_queue_status(sessions, [job]).get(job.id)
         with sessions() as session:
-            return jsonify(job=serialize(load_job(job_id), include_preview=True), worker=worker_state(session))
+            return jsonify(job=serialize(job, include_preview=True, queue=queue), worker=worker_state(session))
+
+    @app.post("/jobs/<uuid:job_id>/cancel")
+    def cancel(job_id):
+        JobService(settings, sessions, current_user().id).cancel(job_id)
+        return redirect(url_for("detail", job_id=job_id), code=303)
 
     @app.post("/jobs/<uuid:job_id>/retry")
     def retry(job_id):
@@ -192,8 +205,8 @@ def create_app(settings=None):
             job = session.scalar(select(Job).where(Job.id == job_id, visibility()).with_for_update())
             if job is None:
                 abort(404)
-            if job.status != "failed":
-                abort(409, description="Nur fehlgeschlagene Aufträge können erneut gestartet werden.")
+            if job.status not in {"failed", "cancelled"}:
+                abort(409, description="Nur fehlgeschlagene oder abgebrochene Aufträge können erneut gestartet werden.")
             if job.source == "mcp" and not job.imported_at:
                 abort(409, description="Der Dateiimport ist fehlgeschlagen. Bitte die Datei mit einem frischen Download-Link erneut übergeben.")
             job.status, job.error, job.lease_token = "queued", None, None
@@ -213,7 +226,7 @@ def create_app(settings=None):
             return send_file(BytesIO(content.encode("utf-8")), as_attachment=True,
                              download_name=stem + "." + kind,
                              mimetype="text/plain" if kind == "txt" else "text/html")
-        elif kind == "log" and job.status in {"failed", "completed"}:
+        elif kind == "log" and job.status in {"failed", "completed", "cancelled"}:
             path = directory / "attempts" / str(job.attempts) / "processing.log"
             name = stem + ".log"
         else:

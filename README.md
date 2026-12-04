@@ -11,6 +11,9 @@ und geprüfter Umfang stehen in den [Beta-Release-Notizen](docs/beta-release.md)
 
 - Audio hochladen, Verarbeitung verfolgen, Original und Transkript herunterladen.
 - Live-Transkript und geschätzter Fortschritt in Prozent während der Verarbeitung.
+- Warteschlangenposition und grobe Wartezeit bis zum Start.
+- Wartende oder laufende Transkriptionen abbrechen und später neu starten.
+- Optionale persönliche Aufbewahrungsfrist und zentrale Höchstfrist für Aufnahmen.
 - Neutraler Auftritt; eigener Name, Untertitel, Logo und Farben konfigurierbar.
 - TXT- und HTML-Export, Sprachauswahl und optionale Sprechererkennung.
 - Persönliche Benutzerbereiche mit den Rollen `Audio.User` und `Audio.Admin`.
@@ -106,6 +109,32 @@ Aufträge behalten ihre Modellwahl. Ein eigenes Modell-Repository muss zu
 faster-whisper/CTranslate2 passen und ist nicht Teil der Modell-/Lizenzprüfung.
 Ein vorgeschalteter Reverse Proxy muss den kanonischen Host weitergeben und die
 HTTPS-Verbindung zum mitgelieferten Caddy verifizieren. [HTTPS-Varianten](docs/installation.md#öffentliches-https).
+
+### Automatische Aufbewahrung
+
+Unter **Einstellungen → Aufbewahrung** kann jeder Benutzer eine persönliche Frist
+für seine Aufnahmen setzen. Administratoren können dort zusätzlich eine zentrale
+Höchstfrist für alle Benutzer festlegen. Gültig sind **1 bis 3650 Tage**; ein leeres
+Feld schaltet die jeweilige Regel aus. Sind beide gesetzt, gilt die kürzere Frist.
+Die Regeln werden in der Datenbank gespeichert, nicht in `.env`.
+
+**Standard: beide Regeln ausgeschaltet.** Aktivieren oder Ändern einer Frist verlangt
+die Bestätigung der endgültigen Löschung und gilt auch für bereits gespeicherte
+Aufnahmen. Die Frist beginnt nach Abschluss, Fehler oder bestätigtem Abbruch.
+Wartende und laufende Aufträge werden nicht gelöscht. Der bestehende Importer entfernt
+abgelaufene Aufträge samt Audio, Transkripten, Vorschauen, Protokollen und
+Webhook-Zustellinformationen im Hintergrund. Quelldateien in Microsoft 365,
+heruntergeladene Kopien und Backups bleiben erhalten. [Betriebsdetails](docs/operations.md#automatische-aufbewahrung).
+
+### Transkription abbrechen
+
+In der Auftragsansicht **Transkription abbrechen** wählen. Wartende Aufträge werden
+sofort aus der Warteschlange genommen; laufende zeigen zunächst **Wird abgebrochen**.
+Erst nachdem Worker oder Importer die Verarbeitung beendet haben, erscheint
+**Abgebrochen**. Die Originalaufnahme bleibt gespeichert und kann erneut transkribiert
+werden; der neue Versuch beginnt von vorne. Bei einem unvollständigen MCP-Dateiimport
+die Datei erneut übergeben. [REST](docs/api.md) und [MCP](docs/mcp.md) unterstützen
+denselben Abbruch für eigene Aufträge.
 
 ### Anmeldung und Geheimnisse
 

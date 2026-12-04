@@ -9,9 +9,9 @@
   <meta name="theme-color" content="{{ branding.primary_color }}">
   <title>{% block title %}Aufnahmen{% endblock %} · {{ branding.name }}</title>
   {% if branding.logo %}<link rel="icon" href="{{ url_for('branding.logo') }}">{% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-live') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-lifecycle') }}">
   <link rel="stylesheet" href="{{ url_for('branding.theme') }}">
-  <script src="{{ url_for('static', filename='app.js', v='20261204-live') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v='20261204-lifecycle') }}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Zum Inhalt</a>
@@ -24,7 +24,7 @@
     <nav id="primary-nav" aria-label="Hauptnavigation">
       {% if current_user %}
       {% set recordings_active = request.endpoint in ('index', 'detail') %}
-      {% set settings_active = request.endpoint == 'm365.settings_page' or request.blueprint in ('api_keys', 'mcp_settings') %}
+      {% set settings_active = request.endpoint == 'm365.settings_page' or request.blueprint in ('api_keys', 'mcp_settings', 'retention_settings') %}
       <div class="nav-primary">
         <a class="button primary nav-create" href="{{ url_for('index') }}#upload">{{ icon('plus') }} Neue Transkription</a>
         <a class="nav-item {{ 'active' if recordings_active else '' }}" {% if recordings_active %}aria-current="{{ 'page' if request.endpoint == 'index' else 'location' }}"{% endif %} href="{{ url_for('index') }}">{{ icon('list') }} Meine Aufnahmen</a>
@@ -34,6 +34,7 @@
         <details class="nav-settings" {% if settings_active %}open{% endif %}>
           <summary class="nav-item">{{ icon('settings') }} Einstellungen</summary>
           <div class="nav-subitems">
+            <a class="nav-item {{ 'active' if request.blueprint == 'retention_settings' else '' }}" {% if request.blueprint == 'retention_settings' %}aria-current="page"{% endif %} href="{{ url_for('retention_settings.index') }}">Aufbewahrung</a>
             <a class="nav-item {{ 'active' if request.endpoint == 'm365.settings_page' else '' }}" {% if request.endpoint == 'm365.settings_page' %}aria-current="page"{% endif %} href="{{ url_for('m365.settings_page') }}">Microsoft-Verbindung</a>
             <a class="nav-item {{ 'active' if request.blueprint == 'mcp_settings' else '' }}" {% if request.blueprint == 'mcp_settings' %}aria-current="page"{% endif %} href="{{ url_for('mcp_settings.index') }}">KI-Anbindung</a>
             <a class="nav-item {{ 'active' if request.blueprint == 'api_keys' else '' }}" {% if request.blueprint == 'api_keys' %}aria-current="page"{% endif %} href="{{ url_for('api_keys.index') }}">API-Zugang</a>
