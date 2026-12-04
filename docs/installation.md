@@ -18,6 +18,12 @@ erfolgreicher Build ersetzt dennoch keine echte Probetranskription.
 
 ## Lokaler Einstieg
 
+Auf `main` basieren die Anwendungscontainer auf `python:3.12-slim-trixie`
+(Debian 13), die Datenbank auf `postgres:17-trixie`. Caddy bleibt Alpine-basiert.
+Diese Containerbasis ist unabhängig vom Betriebssystem des Docker-Hosts.
+Der veröffentlichte Tag `v0.1.0-beta.1` verwendet noch Bookworm. Bestehende
+Installationen vor dem Wechsel gemäss [Trixie-Upgrade](upgrading-trixie.md) migrieren.
+
 1. Repository klonen und starten:
 
    ```sh

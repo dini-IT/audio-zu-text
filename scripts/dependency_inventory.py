@@ -33,7 +33,9 @@ def inventory():
         copyright = Path('/usr/share/doc') / name / 'copyright'
         system.append({'name': name, 'version': version, 'copyright_file': str(copyright),
                        'copyright_sha256': hashlib.sha256(copyright.read_bytes()).hexdigest() if copyright.is_file() else None})
+    os_release = platform.freedesktop_os_release()
     return {'python': platform.python_version(), 'architecture': platform.machine(),
+            'os_release': {key: os_release.get(key) for key in ('ID', 'VERSION_ID', 'VERSION_CODENAME')},
             'python_packages': packages, 'debian_packages': system,
             'note': 'Declared metadata, not a legal compatibility determination. Preserve installed license files.'}
 
