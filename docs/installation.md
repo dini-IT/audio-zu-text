@@ -16,13 +16,24 @@ verwendet diese Datei auch als Versionsgrenzen für nachfolgende Installationen;
 die abschliessende Prüfung lädt die nativen Bibliotheken tatsächlich. Ein
 erfolgreicher Build ersetzt dennoch keine echte Probetranskription.
 
-## Lokaler Einstieg
+## Container-Basis
 
-Auf `main` basieren die Anwendungscontainer auf `python:3.12-slim-trixie`
+Auf `main` basieren die Anwendungscontainer auf `python:3.14.10-slim-trixie`
 (Debian 13), die Datenbank auf `postgres:17-trixie`. Caddy bleibt Alpine-basiert.
 Diese Containerbasis ist unabhängig vom Betriebssystem des Docker-Hosts.
 Der veröffentlichte Tag `v0.1.0-beta.1` verwendet noch Bookworm. Bestehende
 Installationen vor dem Wechsel gemäss [Trixie-Upgrade](upgrading-trixie.md) migrieren.
+
+Stand 4. Dezember 2026 ist [Python 3.15.2](https://www.python.org/downloads/) die
+neueste stabile Version. Die hier verwendeten nativen Audio-Pakete unterstützen
+Python 3.14: Für Python 3.15 fehlen insbesondere passende offizielle
+[Torchaudio-CPU-Pakete](https://download.pytorch.org/whl/cpu/torchaudio/) und
+[ONNX-Runtime-Pakete](https://pypi.org/project/onnxruntime/#files).
+Deshalb verwendet der gesamte Stack vorerst einheitlich Python 3.14.10.
+Eine neuere Python-Version erst mit kompatiblen Paketen, vollständigem Worker-Build
+und echter Probetranskription einschliesslich Sprechererkennung freigeben.
+
+## Lokaler Einstieg
 
 1. Repository klonen und starten:
 

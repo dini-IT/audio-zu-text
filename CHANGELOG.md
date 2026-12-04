@@ -3,8 +3,11 @@
 
 ## Noch nicht veröffentlicht
 
-- Debian 13 (Trixie) als Basis für die Python-3.12-Container und PostgreSQL 17,
-  einschliesslich Testdatenbank. Python- und PostgreSQL-Hauptversion bleiben erhalten.
+- Debian 13 (Trixie) als Basis für die Anwendungscontainer und PostgreSQL 17,
+  einschliesslich Testdatenbank. PostgreSQL bleibt bei Version 17.
+- Python von 3.12 auf 3.14.10 aktualisiert. Python 3.15 benötigt noch passende
+  offizielle Binärpakete für den vollständigen Audio-Stack; siehe
+  [Versionswahl](docs/installation.md#container-basis).
 - Worker-Build prüft zusätzlich echtes WAV-/MP3-Decoding mit TorchCodec und
   faster-whisper. Die Abhängigkeitsberichte nennen die Debian-Version ausdrücklich.
 - [Upgrade-Anleitung](docs/upgrading-trixie.md) für bestehende Bookworm-Datenbanken;

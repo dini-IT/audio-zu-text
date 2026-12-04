@@ -35,7 +35,9 @@ Microsoft-Entra-Mandanten mit Berechtigung zur App-Registrierung. Die geprüfte
 Referenzinstallation verwendet Debian 13, 4 CPUs und 16 GiB RAM; der Worker rechnet auf der CPU.
 
 Der aktuelle Entwicklungsstand auf `main` verwendet **Debian 13 (Trixie)** für
-die Python-3.12-Container und PostgreSQL 17. Caddy verwendet Alpine Linux.
+die Python-3.14.10-Container und PostgreSQL 17. Caddy verwendet Alpine Linux.
+Die [Versionswahl](docs/installation.md#container-basis) berücksichtigt die
+verfügbaren nativen Audio-Pakete.
 Die erste Beta verwendet noch Bookworm; vor dem Wechsel bestehender Installationen
 die [Trixie-Upgrade-Anleitung](docs/upgrading-trixie.md) beachten.
 

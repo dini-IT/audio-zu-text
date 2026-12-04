@@ -2,7 +2,9 @@
 # Von Bookworm zu Trixie wechseln
 
 Der Entwicklungsstand nach `v0.1.0-beta.1` verwendet Debian 13 (Trixie) für
-Anwendungscontainer und Datenbank. Python bleibt bei 3.12, PostgreSQL bei 17.
+Anwendungscontainer und Datenbank. Python wird von 3.12 auf 3.14.10 aktualisiert,
+PostgreSQL bleibt bei 17. Die [Versionswahl](installation.md#container-basis)
+berücksichtigt die Unterstützung durch die nativen Audio-Pakete.
 Der veröffentlichte Beta-Tag wird nicht verändert. Neue Installationen auf diesem
 Stand brauchen keine Datenmigration; bestehende Installationen folgen diesen Schritten.
 
