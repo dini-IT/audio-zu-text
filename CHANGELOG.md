@@ -1,10 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
-## Noch nicht veröffentlicht
+## 0.1.0-beta.3 – 4. Dezember 2026
 
 - Transkriptionsengine von noScribe 0.7.2 auf den offiziellen Release 0.8 aktualisiert.
-
 - Persönliche Aufbewahrungsfrist und zentrale Administrator-Höchstfrist unter
   Einstellungen → Aufbewahrung. Standardmässig ausgeschaltet; bei zwei gesetzten
   Fristen gilt die kürzere. Beendete Aufnahmen samt Transkripten und Arbeitsdateien
