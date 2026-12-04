@@ -1,86 +1,110 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-# Audio-zu-Text 0.1.0-beta.1
+# Audio-zu-Text 0.1.0-beta.2
 
-Erste Beta für selbst gehostete Audiotranskription mit noScribe und Microsoft Entra ID.
-Sie richtet sich an Betreiber, die eine begleitete Testinstallation einrichten und
-Rückmeldungen geben möchten. Noch kein stabiler Release mit langfristigem Support.
+Zweite Quellcode-Beta für selbst gehostete Audiotranskription mit noScribe und
+Microsoft Entra ID. Diese Version ergänzt die Live-Ansicht, ordnet die Navigation
+und aktualisiert die Containerbasis. Sie richtet sich weiterhin an begleitete
+Testinstallationen; es ist noch kein stabiler Release mit langfristigem Support.
 
-## Enthalten
+## Neu seit Beta 1
 
-- Web-Upload, persönliche Auftragslisten, Sprachwahl und optionale Sprechererkennung.
-- Neutraler Auftritt ohne Betreiberlogo; Name, Untertitel, Logo und Farben konfigurierbar.
-- [Getting Started](getting-started.md) und [Konfiguration im README](../README.md#konfiguration).
-- TXT-/HTML-Export und Download der Originalaufnahme.
-- Anmeldung über den eigenen Entra-Mandanten mit `Audio.User` und `Audio.Admin`.
-- REST-API, persönliche API-Tokens und signierte Webhooks.
-- MCP über Streamable HTTP und persönliche OAuth-Anmeldung; `large-v3-turbo`
-  als Standard, `small` als schnelle Option. Die Weboberfläche verwendet das
-  konfigurierte Standardmodell.
-- Optionale OneDrive-/SharePoint-Anbindung mit separater Berechtigungsfreigabe.
-- Im Docker-Build enthaltenes Quellcodearchiv, erreichbar über den sichtbaren
-  Link «Quellcode · AGPL-3.0» – unabhängig vom Zugang zu GitHub.
+- Aufgeräumte Seitenleiste: **Neue Transkription** als Hauptaktion, gruppierte
+  Einstellungen und aktive Bereichsmarkierung, auch auf Transkriptseiten.
+- **Live-Transkript** mit optionalem automatischem Nachführen. Die Ansicht fragt
+  jede Sekunde nach neuen Ergebnissen; noScribe liefert erkannte Textabschnitte.
+  Ein Neuladen erhält den aktuellen Text und Fortschritt.
+- **Fortschrittsbalken mit Prozentanzeige**, einschliesslich Vorbereitung und
+  Sprechererkennung. Die Anzeige ist eine Schätzung wie in noScribe; 100 % werden
+  erst nach erfolgreichem Speichern erreicht.
+- Python **3.14.10** und **Debian 13 (Trixie)** für die Anwendungscontainer;
+  PostgreSQL bleibt auf Hauptversion 17 und verwendet ebenfalls Trixie.
+  Caddy bleibt Alpine-basiert.
+- Erweiterte Laufzeitprüfung für WAV-/MP3-Decoding und dokumentierter Upgradeweg
+  für bestehende Bookworm-Datenbanken.
 
-## Installation und Aktualisierung
+Anmeldung, Besitzertrennung, Modelle, TXT-/HTML-Export, REST-API, Webhooks und MCP
+bleiben erhalten. `large-v3-turbo` ist Standard, `small` die schnelle MCP-Option.
+Name, Farben und Logo bleiben konfigurierbar; ohne Vorgabe erscheint kein Betreiberlogo.
 
-Voraussetzungen: Linux-Docker-Host mit Compose, mindestens 8 GB RAM als Ausgangspunkt,
-mehrere GB freier Speicher, eigene Entra-App und korrekt eingerichtetes HTTPS.
-Geprüfte Referenzinstallation: Debian 13, x86-64, 4 CPUs und 16 GiB RAM.
+## Neue Installation
+
+Voraussetzungen: Docker mit Linux-Containern und Compose, Python 3, OpenSSL,
+mindestens 8 GB Docker-RAM, mehrere GB freier Speicher, eigene Entra-App und HTTPS.
 Der mitgelieferte Worker rechnet auf der CPU.
 
-Nach Veröffentlichung des Tags:
-
 ```sh
-git clone --branch v0.1.0-beta.1 https://github.com/dini-IT/audio-zu-text.git
+git clone --branch v0.1.0-beta.2 https://github.com/dini-IT/audio-zu-text.git
 cd audio-zu-text
 ./start.sh
 ```
 
-Die vollständige [Installation](installation.md) beschreibt DNS, Zertifikate und
-Entra. Vor Updates Datenbank, Aufnahmen und Konfiguration sichern.
-Bestehende Installationen müssen ihre Domain in `APP_DOMAIN` ausdrücklich setzen.
-Web und Worker aus demselben Stand neu bauen. Die beiden Standardmodelle werden
-auf geprüfte Revisionen fixiert; ältere Modell-Caches werden einmal abgeglichen
-und um Lizenzhinweise ergänzt. Dafür muss der Modell-Download erreichbar sein.
+Danach Namensauflösung, Zertifikatsvertrauen und Microsoft-Anmeldung gemäss
+[Getting Started](getting-started.md) einrichten. Die vollständige
+[Installation](installation.md) und die [Konfiguration im README](../README.md#konfiguration)
+beschreiben eigene Domains, Betreiberoptionen und Branding.
 
-## Prüfung und Grenzen
+## Aktualisierung
 
-Die [frische Installation](installation-test.md) wurde mit echter Anmeldung,
-Transkription eines öffentlichen Demoausschnitts, Downloads, Backup/Restore und
-Neustart geprüft. Der Beta-Kandidat ergänzt Tests für den Quellcode-Download,
-den Ausschluss von Betriebsdaten und die fixierten Modellstände. GitHub CI prüft
-Integrationstests, den echten CPU-Worker-Build und die vollständige Historie auf
-bekannte Secret-Muster. Abhängigkeitsinventare werden als CI-Artefakte aufbewahrt.
+Vor dem Update Datenbank, Aufnahmen, `.env`, Zertifikate und Logos sichern;
+laufende Aufträge zuerst abschliessen lassen. Die bisherige Konfiguration und
+`APP_DOMAIN` erhalten. Bestehende Installationen aktualisieren sich nicht automatisch.
 
-Noch nicht als vollständiger Ende-zu-Ende-Test in der Referenzinstallation
-validiert: normaler Benutzer gegenüber nicht zugewiesenem Konto, OneDrive/
-SharePoint, Webhook-Zustellung und die vollständige Claude-OAuth-Verbindung.
-Automatisierte Tests decken die zugehörigen Rollen- und Besitzerprüfungen ab.
-Last-/Langzeitbetrieb, Zertifikatserneuerung und regelmässige Offsite-Sicherungen
-sind zusätzlich durch den jeweiligen Betreiber zu prüfen und einzurichten.
+**Von Beta 1 / Bookworm:** Zuerst die [Trixie-Upgrade-Anleitung](upgrading-trixie.md)
+befolgen. Der Wechsel der Betriebssystembibliotheken kann die PostgreSQL-Sortierung
+ändern. Die Anleitung nutzt einen logischen Export und ein neues Datenbank-Volume;
+das bisherige Volume bleibt erhalten. Das Update ist kein PostgreSQL-Hauptversionswechsel.
 
-Die [Sicherheitsprüfung](security-review.md) nennt behobene Pakete und drei
-befristet dokumentierte CVE-Ausnahmen im festgelegten Inferenz-Worker sowie zwei
-unter Linux nicht anwendbare Build-Meldungen. Der
-Worker darf ausschliesslich vertrauenswürdige Modell-Checkpoints laden.
+**Bereits auf dem geprüften Trixie-Stand:** Nach der Sicherung den Tag
+`v0.1.0-beta.2` auschecken und `./start.sh` ausführen. Web und Worker müssen aus
+demselben Quellstand neu gebaut werden. Diese Beta ergänzt keine Datenbankmigration,
+keine neue Betreiberoption und keine zusätzlichen Entra-Berechtigungen.
 
-Weitere Grenzen:
+Der veröffentlichte Tag `v0.1.0-beta.1` bleibt unverändert.
 
+## Prüfung
+
+- 256 automatisierte Tests auf isoliertem PostgreSQL, unter anderem für
+  Besitzerzugriff, veraltete Verarbeitungsversuche, begrenzte Vorschauen und
+  sichere Textdarstellung.
+- Lokale echte Transkription mit Python 3.14.10/Trixie auf ARM64, mit und ohne
+  Sprechererkennung; Desktop-/Mobilansicht, Neuladen und TXT-Download geprüft.
+- GitHub CI prüft zusätzlich den Linux-x86-64-CPU-Worker, native Bibliotheken,
+  Lizenzen, Python-Abhängigkeiten und die vollständige Historie auf Secret-Muster.
+- Das Validierungsarchiv enthält die tatsächlich installierten Abhängigkeiten,
+  Auditberichte und den FFmpeg-Buildstand des Release-Kandidaten.
+
+Die [Testdokumentation](installation-test.md) trennt die ursprüngliche VM-Prüfung
+von den späteren lokalen Prüfungen. Noch nicht vollständig Ende zu Ende geprüft:
+normaler Benutzer gegenüber nicht zugewiesenem Konto, OneDrive/SharePoint,
+Webhook-Zustellung und vollständige KI-Client-OAuth-Verbindung im Referenzmandanten.
+Last-/Langzeitbetrieb, Zertifikatserneuerung und Offsite-Backups bleiben Betreiberaufgaben.
+
+## Bekannte Grenzen
+
+- Die Live-Vorschau zeigt bei langen Aufnahmen die letzten 50 000 Zeichen;
+  das fertige Transkript bleibt vollständig. Ein neuer Versuch startet leer.
+- Fortschritt und Text können während der Berechnung eines Abschnitts stehen bleiben.
+  Vorläufige Texte werden bei einem Fehler nicht als fertige Downloads veröffentlicht.
 - Keine Bearbeitung von Transkripten und keine automatische Ordnerüberwachung.
 - Dialekte, Namen und wichtige Aussagen anhand der Originalaufnahme prüfen.
-- Jeder MCP-Benutzer muss sich einmal in der Weboberfläche anmelden.
-- Ein KI-Client erhält die Transkripttexte, die über den Konnektor abgerufen werden.
-- Docker Compose startet einen nur als `unhealthy` markierten Container nicht von
-  selbst neu. Neustartregeln greifen bei beendeten Prozessen; Überwachung bleibt nötig.
-- Native Datei-Anhänge werden nicht von jedem MCP-Client automatisch übertragen.
-  Der Web-Upload mit anschliessender MCP-Abfrage ist der gemeinsame Weg.
+- Jeder MCP-Benutzer muss sich zunächst in der Weboberfläche anmelden. Ein KI-Client
+  erhält die von ihm abgerufenen Transkripttexte; native Dateianhänge sind clientabhängig.
+- Die [Sicherheitsbewertung](security-review.md) dokumentiert weiterhin drei
+  Inferenz-CVEs und zwei unter Linux nicht anwendbare Build-Meldungen mit befristeten,
+  paketgebundenen Ausnahmen. Nur vertrauenswürdige Modell-Checkpoints verwenden.
+- Docker Compose startet einen lediglich als `unhealthy` markierten Container nicht
+  automatisch neu; Neustartregeln greifen bei beendeten Prozessen.
 
-## Lizenz, Lieferung und Rückmeldungen
+## Lieferung und Lizenz
 
 Eigener Projektinhalt: **AGPL-3.0-only**. Drittsoftware und Modelle behalten ihre
 [Lizenzen und Namensnennungen](../THIRD_PARTY_NOTICES.md).
-Dieser Release enthält Quellcode, keine fertigen Container-Images, Modellgewichte,
-Zugangsdaten oder Demoaufnahmen. Die Abhängigkeitsinventare beziehen sich auf den
-geprüften Build, nicht auf sämtliche zukünftig aufgelösten Unterabhängigkeiten.
+
+Dieser Release enthält ein Quellenarchiv, ein Validierungsarchiv und `SHA256SUMS`.
+Keine fertigen Container-Images, Modellgewichte, Aufnahmen oder Zugangsdaten sind
+beigefügt. Der Link **Quellcode · AGPL-3.0** in der Anwendung liefert den tatsächlichen
+Build-Quellcode. Abhängigkeitsinventare gelten für den geprüften Build; künftig
+aufgelöste Unterabhängigkeiten können abweichen.
 
 Fehler mit synthetischen Daten über die [Issue-Vorlagen](https://github.com/dini-IT/audio-zu-text/issues/new/choose)
 melden. Sicherheitsprobleme vertraulich gemäss [SECURITY.md](../SECURITY.md).

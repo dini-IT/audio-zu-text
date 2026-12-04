@@ -18,7 +18,7 @@ erfolgreicher Build ersetzt dennoch keine echte Probetranskription.
 
 ## Container-Basis
 
-Auf `main` basieren die Anwendungscontainer auf `python:3.14.10-slim-trixie`
+Ab `v0.1.0-beta.2` basieren die Anwendungscontainer auf `python:3.14.10-slim-trixie`
 (Debian 13), die Datenbank auf `postgres:17-trixie`. Caddy bleibt Alpine-basiert.
 Diese Containerbasis ist unabhängig vom Betriebssystem des Docker-Hosts.
 Der veröffentlichte Tag `v0.1.0-beta.1` verwendet noch Bookworm. Bestehende
@@ -38,7 +38,7 @@ und echter Probetranskription einschliesslich Sprechererkennung freigeben.
 1. Repository klonen und starten:
 
    ```sh
-   git clone https://github.com/dini-IT/audio-zu-text.git
+   git clone --branch v0.1.0-beta.2 https://github.com/dini-IT/audio-zu-text.git
    cd audio-zu-text
    ./start.sh
    ```

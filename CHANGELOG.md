@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
-## Noch nicht veröffentlicht
+## 0.1.0-beta.2 – 4. Dezember 2026
 
 - Live-Transkript und prozentualer Fortschritt in der Auftragsansicht, einschliesslich
   Sprechererkennung, automatischem Nachführen und Wiederaufnahme nach einem Neuladen.

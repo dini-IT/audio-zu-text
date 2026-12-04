@@ -1,14 +1,15 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-# Sicherheitsprüfung der ersten Beta
+# Sicherheitsprüfung der Beta-Releases
 
 Geprüft am 4. Dezember 2026. Dies ist eine dokumentierte Release-Prüfung, kein
 Penetrationstest und keine Zusage vollständiger Schwachstellenfreiheit.
 
 ## Behobene Abhängigkeitshinweise
 
-Die Beta aktualisiert Flask auf 3.1.3, cryptography auf 50.0.2, Requests auf 2.33.0,
+Beta 1 aktualisierte Flask auf 3.1.3, cryptography auf 50.0.2, Requests auf 2.33.0,
 PyJWT auf 2.15.1 und Pillow auf 13.0.0. MSAL 1.39.0 erlaubt die korrigierte
-cryptography-Version; Python bleibt auf 3.12. Auch die Build-/Testwerkzeuge pip
+cryptography-Version. Beta 1 verwendete Python 3.12; Beta 2 verwendet Python 3.14.10
+und Debian 13 (Trixie). Auch die Build-/Testwerkzeuge pip
 (26.2), setuptools (81.0.0) und pytest (9.0.3) werden aktualisiert. Grundlage sind die veröffentlichten
 Advisories zu den installierten Versionen, nicht lediglich neue Versionsnummern.
 
@@ -18,6 +19,17 @@ und neue nicht freigegebene Funde lassen die Prüfung fehlschlagen. CPU-Wheels
 werden anhand der entsprechenden öffentlichen PyTorch-Version abgeglichen.
 Debian-/FFmpeg-Pakete sind im Inventar erfasst, aber dieser Python-Scan ist kein
 vollständiger Betriebssystem- oder Container-Schwachstellenscan.
+
+## Erneute Bewertung für Beta 2
+
+Am 4. Dezember 2026 wurden die unten verlinkten Advisories erneut geprüft.
+Die betroffenen PyTorch-/Lightning-/setuptools-Versionen und die Vertrauensgrenze
+für Modell-Checkpoints bleiben unverändert. Navigation und Live-Vorschau schaffen
+keinen Uploadweg für Python-Code oder Modelle. Die bestehende Bewertung bleibt
+deshalb auf den beschriebenen Linux-Containerbetrieb begrenzt; sie ist keine
+Behebung der gemeldeten Schwachstellen. Die Ausnahmeliste und ihr Ablaufdatum
+werden nicht erweitert. Frische CI-Auditberichte gehören zum Validierungsarchiv
+von Beta 2; neue oder nicht zugeordnete Meldungen blockieren die Veröffentlichung.
 
 ## Befristete Ausnahmen im Inferenz-Worker
 
