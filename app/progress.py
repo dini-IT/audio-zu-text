@@ -20,6 +20,8 @@ STAGES = {
     "finalizing": "Transkript wird gespeichert",
     "completed": "Fertig",
     "failed": "Verarbeitung fehlgeschlagen",
+    "cancelling": "Wird abgebrochen",
+    "cancelled": "Abgebrochen",
 }
 
 

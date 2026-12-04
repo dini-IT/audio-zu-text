@@ -18,6 +18,28 @@ neu.** `restart: unless-stopped` greift bei beendeten Prozessen. Eine externe Ü
 Alarmierung oder ein kontrollierter Neustartmechanismus muss separat eingerichtet werden.
 Ein auf einer Betreiberinstallation vorhandener Watchdog ist nicht Teil dieses Repositories.
 
+## Automatische Aufbewahrung
+
+Die persönliche Frist und die zentrale Administrator-Höchstfrist werden unter
+**Einstellungen → Aufbewahrung** gesetzt. Beide sind nach Installation und Migration
+ausgeschaltet. Ein leeres Feld deaktiviert nur die jeweilige Regel; die andere gilt
+weiter. Sind beide gesetzt, gilt das Minimum. Änderungen gelten auch für vorhandene
+Aufträge; vor Aktivierung die gewünschte Datenaufbewahrung klären.
+
+Der vorhandene `importer` prüft ungefähr einmal pro Minute bis zu 20 abgelaufene
+Aufträge. Ein laufender Download oder eine grössere Bereinigung kann den nächsten
+Durchlauf verzögern. Die Frist beginnt mit `finished_at` nach Abschluss, Fehler oder
+bestätigtem Abbruch; wartende und aktive Aufträge werden nicht gelöscht. Audio,
+Transkripte, Vorschauen, Protokolle, Auftragsmetadaten und Webhook-Zustellinformationen
+werden zusammen entfernt. Ein fehlendes Dateiverzeichnis verhindert die Bereinigung
+verbliebener Datenbankeinträge nicht. Bei Dateifehlern wird später erneut versucht;
+Warnungen stehen in `docker compose logs importer`.
+
+Die Regel entfernt keine Quelldateien in Microsoft 365, heruntergeladenen Kopien
+oder Backups. Für Sicherungen ist eine eigene Aufbewahrung nötig. Wiederhergestellte
+Backups enthalten auch die damaligen Regeln: vor dem Start des Importers prüfen,
+ob dadurch bereits abgelaufene Aufnahmen gelöscht werden sollen.
+
 ## Update
 
 **Beim ersten Wechsel von Bookworm zu Trixie zuerst die

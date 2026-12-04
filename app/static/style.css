@@ -119,6 +119,7 @@ a.job-row:focus-visible { outline-offset: -3px; }
 .job-info { flex: 1; min-width: 0; }
 .job-name { display: block; font-size: 13px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .job-meta { color: var(--muted); font-size: 11px; margin-top: 3px; }
+.job-queue { color: var(--brand); font-size: 11px; margin-top: 5px; overflow-wrap: anywhere; }
 .job-info p { margin-bottom: 0; }
 .status { display: inline-flex; align-items: center; gap: 5px; border-radius: 5px; padding: 3px 8px; font-size: 10px; font-weight: 550; white-space: nowrap; color: var(--brand); background: var(--brand-soft); }
 .status::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
@@ -126,6 +127,11 @@ a.job-row:focus-visible { outline-offset: -3px; }
 .status.running, .status.importing { color: #3b5f8d; background: #edf1f8; }
 .status.queued { color: #866220; background: #f7f2e6; }
 .status.failed { color: #9d3535; background: #fbeeed; }
+.status.cancelled, .status.cancelling { color: #606a78; background: #edf0f3; }
+.cancel-job { margin-top: 18px; }
+.button.danger { color: #9d3535; border-color: #e3bdb8; }
+.retention-days { max-width: 320px; }
+.retention-confirm { font-size: 13px; line-height: 1.6; }
 .row-arrow { color: #7f889b; font-size: 17px; margin-left: 3px; }
 .empty-state { border: 1px solid var(--line); border-radius: 9px; background: white; padding: 38px 24px; text-align: center; }
 .empty-state h3 { margin-bottom: 5px; }
@@ -169,6 +175,9 @@ a.job-row:focus-visible { outline-offset: -3px; }
 #transcription-progress { height: 9px; margin: 0; }
 .live-progress-panel p { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
 #detail-connection:empty { display: none; }
+.queue-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px; padding: 16px; border-radius: 7px; background: var(--brand-soft); }
+.queue-details span { display: block; color: var(--muted); font-size: 11px; margin-bottom: 5px; }
+.queue-details strong { display: block; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .live-transcript-panel .transcript-header { flex-wrap: wrap; }
 .live-transcript-panel h2 { margin: 0; }
 .follow-transcript { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; cursor: pointer; }
@@ -277,6 +286,7 @@ a.job-row:focus-visible { outline-offset: -3px; }
   .processing-panel { padding: 34px 20px; }
   .processing-panel h2 { font-size: 21px; }
   .detail-footnote { gap: 10px; }
+  .queue-details { grid-template-columns: 1fr; gap: 16px; }
   .cloud-toolbar { grid-template-columns: 1fr; gap: 15px; }
   .cloud-row { padding: 12px 8px; }
   .cloud-location { align-items: flex-start; font-size: 12px; }

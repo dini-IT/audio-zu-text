@@ -8,16 +8,26 @@
   {% if job.source == "local" or job.imported_at %}<section class="audio-panel"><div><span class="audio-symbol" aria-hidden="true">≋</span><div><strong>Originalaufnahme</strong><p>Originaldatei auf dem Server</p></div></div><audio controls preload="metadata" src="{{ url_for('download', job_id=job.id, kind='audio', play=1) }}">Dein Browser kann diese Datei nicht abspielen.</audio><a class="button small" href="{{ url_for('download', job_id=job.id, kind='audio') }}">Audio herunterladen ↓</a></section>{% endif %}
   {% if job.status == 'completed' %}
     <section class="transcript-panel"><div class="transcript-header"><div><h2>Transkript</h2></div><div class="download-actions"><button type="button" class="button small" id="copy-transcript">Text kopieren</button><a class="button small" href="{{ url_for('download', job_id=job.id, kind='txt') }}">TXT ↓</a><a class="button small" href="{{ url_for('download', job_id=job.id, kind='html') }}">HTML ↓</a></div></div><div class="transcript-text" id="transcript-text">{{ transcript or 'Das Transkript ist nicht in der Datenbank vorhanden.' }}</div><p class="transcript-note">Automatisch transkribiert. Prüfe Namen und wichtige Aussagen anhand der Aufnahme.</p></section>
+  {% elif job.status == 'cancelled' %}
+    <section class="processing-panel"><h2>Transkription abgebrochen</h2><p>Die Verarbeitung wurde beendet. Es wurde kein fertiges Transkript veröffentlicht.</p>
+      {% if job.source == 'local' or job.imported_at %}<p>Deine Originalaufnahme bleibt gespeichert.</p>{% endif %}
+      {% if job.source != 'mcp' or job.imported_at %}<form method="post" action="{{ url_for('retry', job_id=job.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary" type="submit">Erneut transkribieren</button></form>{% else %}<p>Für einen neuen Versuch die Datei erneut übergeben.</p>{% endif %}
+    </section>
   {% elif job.status == 'failed' %}
     <section class="processing-panel failed-panel"><span class="processing-symbol" aria-hidden="true">!</span><h2>Verarbeitung fehlgeschlagen</h2><p>{{ job.error }}</p><p>{{ "Deine Originalaufnahme bleibt gespeichert." if job.source == "local" or job.imported_at else "Der Import wurde nicht abgeschlossen. Die Quelldatei bleibt in Microsoft 365." }}</p><div class="center-actions"><form method="post" action="{{ url_for('retry', job_id=job.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary" type="submit">Erneut transkribieren</button></form><a class="button" href="{{ url_for('download', job_id=job.id, kind='log') }}">Protokoll herunterladen</a></div></section>
   {% else %}
     <section class="live-progress-panel" aria-labelledby="processing-title">
-      <div class="live-progress-heading"><h2 id="processing-title" role="status">{{ progress.label }}</h2><span id="processing-percent">{{ (progress.percent|string + ' %') if progress.percent is not none else 'Ausstehend' }}</span></div>
-      <progress id="transcription-progress" max="100" {% if progress.percent is not none %}value="{{ progress.percent }}"{% endif %} aria-label="Geschätzter Gesamtfortschritt"></progress>
-      <p class="quiet">Geschätzter Gesamtfortschritt · Du kannst diese Seite schliessen.</p>
+      <div class="live-progress-heading"><h2 id="processing-title" role="status">{{ progress.label }}</h2><span id="processing-percent" {% if queue or job.status == 'cancelling' %}hidden{% endif %}>{{ (progress.percent|string + ' %') if progress.percent is not none else 'Ausstehend' }}</span></div>
+      <div class="queue-details" id="queue-details" {% if not queue %}hidden{% endif %} role="status" aria-live="polite" aria-atomic="true">
+        <div><span>Warteschlange</span><strong id="queue-position">{% if queue %}{{ 'Position ' ~ queue.position if queue.position is not none else 'Nach Dateiimport' }}{% endif %}</strong></div>
+        <div><span>Bis zum Start</span><strong id="queue-wait">{{ queue.wait_label if queue else '' }}</strong></div>
+      </div>
+      <progress id="transcription-progress" max="100" {% if progress.percent is not none %}value="{{ progress.percent }}"{% endif %}{% if queue or job.status == 'cancelling' %} hidden{% endif %} aria-label="Geschätzter Gesamtfortschritt"></progress>
+      <p class="quiet" id="processing-note">{% if job.status == 'cancelling' %}Die Verarbeitung wird beendet. Die Aufnahme bleibt gespeichert.{% else %}{{ 'Position unter den wartenden Aufträgen · Zeitangabe geschätzt.' if queue else 'Geschätzter Gesamtfortschritt.' }} Du kannst diese Seite schliessen.{% endif %}</p>
+      {% if job.status in ('queued', 'importing', 'running') %}<form class="cancel-job" method="post" action="{{ url_for('cancel', job_id=job.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button small danger" type="submit">Transkription abbrechen</button></form>{% endif %}
       <p id="detail-connection" role="status"></p>
     </section>
-    <section class="transcript-panel live-transcript-panel" aria-labelledby="live-transcript-heading">
+    <section class="transcript-panel live-transcript-panel" aria-labelledby="live-transcript-heading" {% if job.status == 'cancelling' %}hidden{% endif %}>
       <div class="transcript-header"><h2 id="live-transcript-heading">Live-Transkript</h2><label class="follow-transcript"><input type="checkbox" id="follow-transcript" checked>Automatisch folgen</label></div>
       <div class="live-transcript-scroll" id="live-transcript-scroll" tabindex="0" role="region" aria-label="Laufendes Transkript">
         <p class="live-transcript-empty" id="live-transcript-empty" {% if progress.text %}hidden{% endif %}>Hier erscheint der Text, sobald die ersten Wörter erkannt sind.</p>

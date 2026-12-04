@@ -40,7 +40,7 @@ CMD ["python", "-m", "pytest", "-q"]
 
 FROM base AS worker
 USER root
-ARG NOSCRIBE_COMMIT=ba3173e67fe472859d8f60e8f32eae09f829e1af
+ARG NOSCRIBE_COMMIT=03d4d181b00bb1a6e1a1c3a1cf9e6ee082c32836
 ENV PYTHONPATH=/opt/noscribe XDG_CONFIG_HOME=/models/config XDG_CACHE_HOME=/models/cache \
     HF_HOME=/models/huggingface HF_HUB_DISABLE_TELEMETRY=1 PYANNOTE_METRICS_ENABLED=0 \
     MPLBACKEND=Agg OMP_NUM_THREADS=4

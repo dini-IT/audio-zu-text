@@ -34,15 +34,34 @@ Basisadresse: `https://audio.example.com/api/v1`. Authentifizierung ausschliessl
 browserbasierte Token-Verwaltung bleibt durch Entra-Anmeldung und CSRF geschützt.
 In den Beispielen enthält `AUDIO_API_TOKEN` deinen zuvor gespeicherten Token.
 
+Auftragsantworten enthalten zusätzlich `queue`: bei wartenden Aufträgen die
+`position` (ab 1, ohne bereits laufende Aufträge), `wait_min_seconds` und
+`wait_max_seconds` bis zum Start sowie `estimate_state` und einen deutschen
+`wait_label`. Ohne ausreichende Daten sind beide Zeitwerte `null`; bei einem
+freien Worker sind sie `0` (Start in Kürze). `estimate_state` ist `estimated`,
+`unknown`, `worker_unavailable` oder `import_pending`. Vor einem MCP-Dateiimport
+ist auch die Position `null`; bei nicht wartenden Aufträgen ist `queue` insgesamt
+`null`. Diese Momentaufnahme enthält keine Metadaten fremder Aufträge. Die
+[Architektur](architecture.md#warteschlange-und-wartezeit) erläutert die Schätzung.
+
 | Methode | Pfad | Funktion |
 |---|---|---|
 | GET | `/me` | Besitzer und Rolle des Tokens |
 | POST | `/jobs` | Multipart-Audio-Upload; Antwort 202 mit Auftrags-ID und Status-URL |
 | GET | `/jobs?page=1` | Eigene Aufträge, 20 pro Seite |
 | GET | `/jobs/<id>` | Transkriptions- und Webhook-Status |
+| POST | `/jobs/<id>/cancel` | Eigenen wartenden oder laufenden Auftrag abbrechen |
 | GET | `/jobs/<id>/transcript?format=txt` | TXT oder HTML aus PostgreSQL herunterladen |
 | GET | `/jobs/<id>/audio` | Originalaufnahme herunterladen |
 | GET | `/openapi.json` | OpenAPI 3.1 für Postman oder Client-Generatoren |
+
+Abbrechen benötigt keinen Anfragebody. Bei einem wartenden Auftrag oder wiederholtem
+Abbruch eines bereits abgebrochenen Auftrags antwortet die API mit HTTP 200 und
+`job.status = cancelled`. Bei laufender Verarbeitung liefert sie HTTP 202 und
+`cancelling`; den Status weiter abfragen, bis der Worker den Abbruch bestätigt.
+Erst `cancelled` bestätigt das Beenden der Prozesse. Ein bereits erfolgreicher oder
+fehlgeschlagener Auftrag liefert HTTP 409. Originalaufnahmen bleiben erhalten;
+ein fertiges Transkript wird beim Abbruch nicht veröffentlicht.
 
 Uploads verwenden dieselbe Audio-/FFprobe-Validierung und Grössenbegrenzung wie das
 UI. Ohne `language` gilt `auto`, ohne `speakers` gilt `none`. API-Aufträge sind auch in
@@ -90,7 +109,8 @@ Nach Erfolg oder Fehler sendet der separate `notifier`-Dienst einen JSON-POST:
 }
 ```
 
-Bei Fehlern lautet der Typ `transcription.failed` und `transcript_url` ist `null`.
+Bei Fehlern lautet der Typ `transcription.failed`, bei bestätigtem Abbruch
+`transcription.cancelled`; `transcript_url` ist jeweils `null`.
 Auch ein abgelaufener Worker-Auftrag erzeugt eine Fehlermeldung. Die Nachricht
 enthält keine Audiodaten und keinen Transkripttext; das Ergebnis wird authentifiziert
 über die API abgerufen. Der Auftrag speichert die beim Upload gültige Basisadresse.
