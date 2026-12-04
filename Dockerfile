@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-FROM python:3.12-slim-bookworm AS source
+FROM python:3.15-slim-bookworm AS source
 WORKDIR /source
 COPY . .
 RUN python scripts/build_source_archive.py --output /source.tar.gz
 
-FROM python:3.12-slim-bookworm AS base
+FROM python:3.15-slim-bookworm AS base
 LABEL org.opencontainers.image.source="https://github.com/dini-IT/audio-zu-text" \
     org.opencontainers.image.licenses="AGPL-3.0-only"
 COPY LICENSE LICENSING.md THIRD_PARTY_NOTICES.md /usr/share/doc/audio-zu-text/
