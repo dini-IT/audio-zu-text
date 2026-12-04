@@ -24,7 +24,7 @@ openssl version
 ## 2. Die Beta starten
 
 ```sh
-git clone --branch v0.1.0-beta.2 https://github.com/dini-IT/audio-zu-text.git
+git clone --branch v0.1.0-beta.3 https://github.com/dini-IT/audio-zu-text.git
 cd audio-zu-text
 ./start.sh
 ```
