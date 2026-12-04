@@ -27,6 +27,7 @@ from .mcp_settings import bp as mcp_settings_blueprint
 from .local_uploads import bp as local_uploads_blueprint
 from .source import bp as source_blueprint
 from .branding import bp as branding_blueprint
+from .progress import job_progress
 
 STATUSES = {"queued": "Wartet", "importing": "Wird heruntergeladen", "running": "In Bearbeitung", "completed": "Fertig", "failed": "Fehlgeschlagen"}
 
@@ -67,7 +68,7 @@ def create_app(settings=None):
     csrf.exempt(local_uploads_blueprint)
     (settings.data_dir / "recordings").mkdir(parents=True, exist_ok=True)
 
-    def serialize(job):
+    def serialize(job, *, include_preview=False):
         return {
             "id": str(job.id), "filename": job.filename, "status": job.status,
             "status_label": STATUSES[job.status], "language": LANGUAGES.get(job.language, job.language),
@@ -75,6 +76,7 @@ def create_app(settings=None):
             "size_bytes": job.size_bytes, "duration_seconds": job.duration_seconds,
             "created_at": job.created_at.isoformat(), "error": job.error,
             "attempts": job.attempts, "url": url_for("detail", job_id=job.id),
+            "progress": job_progress(settings, job, include_text=include_preview),
             "source": job.source, "source_label": {"local": "Upload", "onedrive": "OneDrive", "sharepoint": "SharePoint", "mcp": "KI-Upload"}.get(job.source, job.source),
         }
 
@@ -176,12 +178,13 @@ def create_app(settings=None):
             with sessions() as session:
                 record = session.get(Transcript, job.id)
                 transcript = record.text_content if record else None
-        return render_template("detail.html", job=job, transcript=transcript)
+        return render_template("detail.html", job=job, transcript=transcript,
+                               progress=job_progress(settings, job, include_text=True))
 
     @app.get("/api/jobs/<uuid:job_id>")
     def job_status(job_id):
         with sessions() as session:
-            return jsonify(job=serialize(load_job(job_id)), worker=worker_state(session))
+            return jsonify(job=serialize(load_job(job_id), include_preview=True), worker=worker_state(session))
 
     @app.post("/jobs/<uuid:job_id>/retry")
     def retry(job_id):

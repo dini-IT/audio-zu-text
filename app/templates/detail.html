@@ -4,14 +4,27 @@
 {% block content %}
 <div class="page-content detail-content" id="job-detail" data-status="{{ job.status }}" data-status-url="{{ url_for('job_status', job_id=job.id) }}">
   <a class="back-link" href="{{ url_for('index') }}">← Alle Aufnahmen</a>
-  <div class="detail-heading"><p class="eyebrow">AUFNAHME</p><h1>{{ job.filename }}</h1><div class="detail-meta"><span class="status {{ job.status }}">{{ statuses[job.status] }}</span><span>{{ languages[job.language] }}</span><span>{{ (job.duration_seconds // 60)|int }} Min. {{ (job.duration_seconds % 60)|int }} Sek.</span><span>{{ (job.size_bytes / 1024 / 1024)|round(1) }} MB</span></div></div>
+  <div class="detail-heading"><p class="eyebrow">AUFNAHME</p><h1>{{ job.filename }}</h1><div class="detail-meta"><span class="status {{ job.status }}">{{ statuses[job.status] }}{% if job.status == "completed" %} · 100 %{% endif %}</span><span>{{ languages[job.language] }}</span><span>{{ (job.duration_seconds // 60)|int }} Min. {{ (job.duration_seconds % 60)|int }} Sek.</span><span>{{ (job.size_bytes / 1024 / 1024)|round(1) }} MB</span></div></div>
   {% if job.source == "local" or job.imported_at %}<section class="audio-panel"><div><span class="audio-symbol" aria-hidden="true">≋</span><div><strong>Originalaufnahme</strong><p>Originaldatei auf dem Server</p></div></div><audio controls preload="metadata" src="{{ url_for('download', job_id=job.id, kind='audio', play=1) }}">Dein Browser kann diese Datei nicht abspielen.</audio><a class="button small" href="{{ url_for('download', job_id=job.id, kind='audio') }}">Audio herunterladen ↓</a></section>{% endif %}
   {% if job.status == 'completed' %}
     <section class="transcript-panel"><div class="transcript-header"><div><h2>Transkript</h2></div><div class="download-actions"><button type="button" class="button small" id="copy-transcript">Text kopieren</button><a class="button small" href="{{ url_for('download', job_id=job.id, kind='txt') }}">TXT ↓</a><a class="button small" href="{{ url_for('download', job_id=job.id, kind='html') }}">HTML ↓</a></div></div><div class="transcript-text" id="transcript-text">{{ transcript or 'Das Transkript ist nicht in der Datenbank vorhanden.' }}</div><p class="transcript-note">Automatisch transkribiert. Prüfe Namen und wichtige Aussagen anhand der Aufnahme.</p></section>
   {% elif job.status == 'failed' %}
     <section class="processing-panel failed-panel"><span class="processing-symbol" aria-hidden="true">!</span><h2>Verarbeitung fehlgeschlagen</h2><p>{{ job.error }}</p><p>{{ "Deine Originalaufnahme bleibt gespeichert." if job.source == "local" or job.imported_at else "Der Import wurde nicht abgeschlossen. Die Quelldatei bleibt in Microsoft 365." }}</p><div class="center-actions"><form method="post" action="{{ url_for('retry', job_id=job.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary" type="submit">Erneut transkribieren</button></form><a class="button" href="{{ url_for('download', job_id=job.id, kind='log') }}">Protokoll herunterladen</a></div></section>
   {% else %}
-    <section class="processing-panel"><div class="processing-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h2 id="processing-title">{{ 'Transkription läuft' if job.status == 'running' else ('Datei wird importiert' if job.status == 'importing' else 'In Warteschlange') }}</h2><p id="processing-description">{{ 'Die Aufnahme wird transkribiert.' if job.status == 'running' else ('Die Audiodatei wird auf den Server übertragen.' if job.status == 'importing' else 'Die Verarbeitung startet, sobald der Server bereit ist.') }}</p><p class="quiet">Du kannst diese Seite schliessen. Die Verarbeitung läuft weiter.</p><p id="detail-connection" role="status"></p></section>
+    <section class="live-progress-panel" aria-labelledby="processing-title">
+      <div class="live-progress-heading"><h2 id="processing-title" role="status">{{ progress.label }}</h2><span id="processing-percent">{{ (progress.percent|string + ' %') if progress.percent is not none else 'Ausstehend' }}</span></div>
+      <progress id="transcription-progress" max="100" {% if progress.percent is not none %}value="{{ progress.percent }}"{% endif %} aria-label="Geschätzter Gesamtfortschritt"></progress>
+      <p class="quiet">Geschätzter Gesamtfortschritt · Du kannst diese Seite schliessen.</p>
+      <p id="detail-connection" role="status"></p>
+    </section>
+    <section class="transcript-panel live-transcript-panel" aria-labelledby="live-transcript-heading">
+      <div class="transcript-header"><h2 id="live-transcript-heading">Live-Transkript</h2><label class="follow-transcript"><input type="checkbox" id="follow-transcript" checked>Automatisch folgen</label></div>
+      <div class="live-transcript-scroll" id="live-transcript-scroll" tabindex="0" role="region" aria-label="Laufendes Transkript">
+        <p class="live-transcript-empty" id="live-transcript-empty" {% if progress.text %}hidden{% endif %}>Hier erscheint der Text, sobald die ersten Wörter erkannt sind.</p>
+        <div class="transcript-text" id="live-transcript-text">{{ progress.text }}</div>
+      </div>
+      <p class="transcript-note"><span id="preview-truncated" {% if not progress.truncated %}hidden{% endif %}>Vorschau auf den neuesten Text begrenzt. </span>Vorläufiger Text · Wird mit jedem erkannten Abschnitt ergänzt.</p>
+    </section>
   {% endif %}
   {% if job.source_url %}<p class="source-link"><a class="text-link" href="{{ job.source_url }}" target="_blank" rel="noopener noreferrer">Quelle in {{ "OneDrive" if job.source == "onedrive" else "SharePoint" }} öffnen</a></p>{% endif %}
   <div class="detail-footnote"><span>Sprecher: {{ speakers[job.speakers] }}</span><span>Modell: {{ job.model }}</span><span>Versuch {{ job.attempts }}</span></div>
