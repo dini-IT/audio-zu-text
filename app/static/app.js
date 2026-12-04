@@ -204,6 +204,10 @@ if ($("#m365-browser")) {
 // The mobile navigation uses the same links as the desktop sidebar.
 const navigationToggle = $(".nav-toggle");
 if (navigationToggle) {
+  const closeNavigation = () => {
+    navigationToggle.setAttribute("aria-expanded", "false");
+    $(".sidebar").classList.remove("nav-open");
+  };
   navigationToggle.addEventListener("click", () => {
     const expanded = navigationToggle.getAttribute("aria-expanded") !== "true";
     navigationToggle.setAttribute("aria-expanded", String(expanded));
@@ -211,8 +215,13 @@ if (navigationToggle) {
   });
   $("#primary-nav").addEventListener("click", event => {
     if (event.target.closest("a")) {
-      navigationToggle.setAttribute("aria-expanded", "false");
-      $(".sidebar").classList.remove("nav-open");
+      closeNavigation();
+    }
+  });
+  $(".sidebar").addEventListener("keydown", event => {
+    if (event.key === "Escape" && navigationToggle.getAttribute("aria-expanded") === "true") {
+      closeNavigation();
+      navigationToggle.focus();
     }
   });
 }

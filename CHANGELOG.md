@@ -3,6 +3,8 @@
 
 ## Noch nicht veröffentlicht
 
+- Aufgeräumte Navigation mit hervorgehobener neuer Transkription, gebündelten
+  Einstellungen und aktiver Bereichsmarkierung auch auf Transkriptseiten.
 - Debian 13 (Trixie) als Basis für die Anwendungscontainer und PostgreSQL 17,
   einschliesslich Testdatenbank. PostgreSQL bleibt bei Version 17.
 - Python von 3.12 auf 3.14.10 aktualisiert. Python 3.15 benötigt noch passende
