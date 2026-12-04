@@ -20,6 +20,10 @@ Ein auf einer Betreiberinstallation vorhandener Watchdog ist nicht Teil dieses R
 
 ## Update
 
+**Beim ersten Wechsel von Bookworm zu Trixie zuerst die
+[gesonderte Upgrade-Anleitung](upgrading-trixie.md) befolgen.** Sie migriert die
+Datenbank über einen Dump in ein neues Volume und erhält die alte Datenbank als Rückfallstand.
+
 1. Hinweise in [CHANGELOG.md](../CHANGELOG.md) lesen und einen getesteten Commit/Tag wählen.
 2. `APP_DOMAIN` in `.env` ausdrücklich auf den eigenen Host setzen; der Standard ist `audio.test`.
 3. Aufträge auslaufen lassen und ein konsistentes Backup erstellen.

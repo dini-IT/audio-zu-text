@@ -2,7 +2,7 @@
 name: noscribe-web-test
 services:
   db:
-    image: postgres:17-bookworm
+    image: postgres:17-trixie
     environment:
       POSTGRES_DB: noscribe_test
       POSTGRES_USER: test

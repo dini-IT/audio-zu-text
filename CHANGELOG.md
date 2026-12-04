@@ -1,6 +1,18 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## Noch nicht veröffentlicht
+
+- Debian 13 (Trixie) als Basis für die Anwendungscontainer und PostgreSQL 17,
+  einschliesslich Testdatenbank. PostgreSQL bleibt bei Version 17.
+- Python von 3.12 auf 3.14.10 aktualisiert. Python 3.15 benötigt noch passende
+  offizielle Binärpakete für den vollständigen Audio-Stack; siehe
+  [Versionswahl](docs/installation.md#container-basis).
+- Worker-Build prüft zusätzlich echtes WAV-/MP3-Decoding mit TorchCodec und
+  faster-whisper. Die Abhängigkeitsberichte nennen die Debian-Version ausdrücklich.
+- [Upgrade-Anleitung](docs/upgrading-trixie.md) für bestehende Bookworm-Datenbanken;
+  lokale Compose-Overrides bleiben ausserhalb von Git und Docker-Buildkontext.
+
 ## 0.1.0-beta.1 – erste Beta
 
 ### Quellcodeangebot und Modellnachweise
