@@ -4,12 +4,13 @@
 Selbst gehostete Transkription mit **noScribe**, Microsoft-Entra-Anmeldung,
 Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server verarbeitet.
 
-**Erste Beta: `0.1.0-beta.1`.** Für begleitete Testinstallationen; bekannte Grenzen
+**Aktuelle Beta: `0.1.0-beta.2`.** Für begleitete Testinstallationen; bekannte Grenzen
 und geprüfter Umfang stehen in den [Beta-Release-Notizen](docs/beta-release.md).
 
 ## Funktionen
 
 - Audio hochladen, Verarbeitung verfolgen, Original und Transkript herunterladen.
+- Live-Transkript und geschätzter Fortschritt in Prozent während der Verarbeitung.
 - Neutraler Auftritt; eigener Name, Untertitel, Logo und Farben konfigurierbar.
 - TXT- und HTML-Export, Sprachauswahl und optionale Sprechererkennung.
 - Persönliche Benutzerbereiche mit den Rollen `Audio.User` und `Audio.Admin`.
@@ -34,17 +35,17 @@ Python 3, OpenSSL, mindestens 8 GB Docker-RAM, mehrere GB freien Speicher und ei
 Microsoft-Entra-Mandanten mit Berechtigung zur App-Registrierung. Die geprüfte
 Referenzinstallation verwendet Debian 13, 4 CPUs und 16 GiB RAM; der Worker rechnet auf der CPU.
 
-Der aktuelle Entwicklungsstand auf `main` verwendet **Debian 13 (Trixie)** für
+Ab `v0.1.0-beta.2` verwendet die Anwendung **Debian 13 (Trixie)** für
 die Python-3.14.10-Container und PostgreSQL 17. Caddy verwendet Alpine Linux.
 Die [Versionswahl](docs/installation.md#container-basis) berücksichtigt die
 verfügbaren nativen Audio-Pakete.
-Die erste Beta verwendet noch Bookworm; vor dem Wechsel bestehender Installationen
+Beta 1 verwendet noch Bookworm; vor dem Wechsel bestehender Installationen
 die [Trixie-Upgrade-Anleitung](docs/upgrading-trixie.md) beachten.
 
-1. Die erste Beta klonen und starten:
+1. Die aktuelle Beta klonen und starten:
 
    ```sh
-   git clone --branch v0.1.0-beta.1 https://github.com/dini-IT/audio-zu-text.git
+   git clone --branch v0.1.0-beta.2 https://github.com/dini-IT/audio-zu-text.git
    cd audio-zu-text
    ./start.sh
    ```

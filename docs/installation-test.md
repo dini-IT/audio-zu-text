@@ -92,3 +92,28 @@ Diese Ergänzung ist kein erneuter vollständiger VM- oder Entra-Livetest. Insbe
 die aktualisierte MSAL-Version und der erste Download der fixierten Modellrevisionen
 wurden noch nicht gemeinsam im bestehenden Referenzmandanten durchgespielt. Die
 obigen echten Login-/Inferenzmessungen gelten für den dort genannten November-Stand.
+
+## Lokaler Test für Beta 2 vom 4. Dezember 2026
+
+Geprüfter Funktionsstand: `96dd341e673eb2236eb7c9e8a24a93f7cd3c62ab`.
+Linux-Container unter Docker Desktop auf macOS/ARM64, Python 3.14.10,
+Debian 13 (Trixie), PostgreSQL 17 und eigener lokaler Datenbestand.
+
+- Echte Microsoft-Anmeldung, Upload und Transkription mit `large-v3-turbo`.
+- Zwei Durchläufe mit derselben rund 64-sekündigen künstlichen Sprachaufnahme,
+  einmal mit automatischer Sprechererkennung und einmal ohne.
+- Live-Text, Fortschrittsphasen und Prozentwerte im Browser beobachtet;
+  Neuladen erhält die Vorschau, erfolgreicher Abschluss zeigt 100 %.
+- Desktop und 390-px-Ansicht ohne horizontalen Überlauf geprüft. Automatisches
+  Nachführen, Pause und Wiederverbindung zusätzlich im JavaScript-Verhalten geprüft.
+- TXT-Download stimmt byteweise mit dem gespeicherten fertigen Transkript überein.
+- 256 automatisierte Tests auf isoliertem PostgreSQL bestanden. Sie prüfen auch
+  Besitzerzugriff, veraltete Versuche, sichere Textdarstellung und die Trennung
+  zwischen Vorschau und veröffentlichtem Transkript.
+- Alle sieben laufenden lokalen Dienste gesund; Code in Web- und Worker-Container
+  mit dem geprüften Quellstand per Hash verglichen.
+
+GitHub CI ergänzt den Linux-x86-64-CPU-Build, native Laufzeitprüfungen,
+Abhängigkeitsprüfungen und den Secret-Scan. Diese lokale Prüfung ersetzt weder
+einen erneuten VM-Wiederherstellungstest noch die oben offenen Ende-zu-Ende-Tests
+für normale Benutzer, Graph-Import, Webhooks und KI-Client-OAuth.
