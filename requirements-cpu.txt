@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Install from https://download.pytorch.org/whl/cpu, then reuse as constraints.
 # Keep all three native libraries on the tested CPU build during later installs.
-torch==2.11.0+cpu
+torch==2.15.0
 torchaudio==2.11.0+cpu
 torchcodec==0.13.0+cpu
