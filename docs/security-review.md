@@ -40,22 +40,76 @@ Im gemeinsamen Image gelten für die OpenSSL-Pakete mindestens
 Der Worker installiert `filelock` 4.3.3 aus PyPI nach den PyTorch-CPU-Paketen.
 Für drei weitere Meldungen führt Debian Trixie weiterhin als betroffen.
 
-| Meldungen | Befund in den Images | Vorgehen |
+#### Mbed TLS im Worker
+
+**ONNX Runtime 1.32.0 enthält Mbed TLS 3.6.5.** In beiden mit PyPI-Prüfsummen
+abgeglichenen CPython-3.14-Linux-Wheels (ARM64 und x86-64, ORT-Commit `fab30a4`)
+enthalten sowohl `libonnxruntime` als auch die Python-Bindung den vcpkg-Buildpfad
+`mbedtls/src/v3.6.5-9a14cad72c.clean` für die TLS-1.3-Client- und -Servermodule.
+Das Wheel enthält auch das curl-Backend für Mbed TLS. Diese Kopie ist unabhängig
+von Debians `libmbedcrypto16`, das nur die Kryptobibliothek liefert. Der reine
+OS-Scan erfasst die eingebettete Kopie nicht. [PyPI-Wheels](https://pypi.org/project/onnxruntime/1.32.0/#files) · [Debian-Paketinhalt](https://packages.debian.org/trixie/amd64/libmbedcrypto16/filelist) · [ONNX-Telemetrie](https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md)
+
+Für die Laufzeitprüfung wurde der ARM64-Worker aus PR-Commit `77635e8` mit
+synthetischer Sprache und lokal vorhandenen Modellen ohne externes Netzwerk
+gestartet. Ein lokaler TLS-Beobachter mit Positivkontrolle zählte ClientHello-
+Nachrichten für den Microsoft-Telemetriehost. Es wurde keine Nutzlast erhoben.
+
+| Prüfung | Standardeinstellung | `ORT_DISABLE_TELEMETRY=1` vor Prozessstart |
 |---|---|---|
-| [CVE-2026-115490](https://security-tracker.debian.org/tracker/CVE-2026-115490) und [CVE-2026-116375](https://security-tracker.debian.org/tracker/CVE-2026-116375) | Die Fehler liegen im TLS-1.3-Handshake von Mbed TLS auf Client- bzw. Serverseite. In den drei geprüften Images ist aus diesem Debian-Quellpaket nur die Kryptobibliothek `libmbedcrypto16` installiert. Debian liefert die TLS-Implementierung separat in `libmbedtls21`. | Für die gemeldete Debian-Bibliothek spricht der Paketinhalt gegen eine Betroffenheit. Für eine produktspezifische Erklärung vor einer Freigabe auch separat gebündelte oder statisch eingebundene TLS-Implementierungen prüfen. Eine solche Erklärung an die geprüften Image-Digests binden. [Debian-Paketinhalt](https://packages.debian.org/trixie/amd64/libmbedcrypto16/filelist) · [TLS-Bibliothek](https://packages.debian.org/trixie/amd64/libmbedtls21/filelist) · [Upstream-Korrekturen](https://github.com/Mbed-TLS/mbedtls/releases/tag/mbedtls-3.6.8) |
-| [CVE-2026-6653](https://security-tracker.debian.org/tracker/CVE-2026-6653) | Debian stuft den Fehler im XML-Parser als gering ein und plant dafür kein separates Sicherheitsupdate. FFprobe lädt `libxml2` beim Prüfen fremder Mediendateien und unterstützt XML-basierte Formate. Die Beschränkung auf die Protokolle `file,pipe` lässt lokale XML-Verarbeitung zu. | Als Release-Blocker behandeln. Einen korrigierten Trixie-Build verwenden, sobald verfügbar. Für eine frühere Freigabe müssten wir die XML-Verarbeitung für fremde Eingaben in sämtlichen Prüf- und Dekodierpfaden ausschliessen und die unterstützten Audioformate erneut testen. |
+| Sprachaktivitätserkennung mit lokalem Silero-Modell und CPU-Provider | Inferenz erfolgreich, ein TLS-Verbindungsversuch | Inferenz erfolgreich, kein Versuch |
+| Vollständige Transkription mit `small`, ohne Sprechererkennung | Transkript erstellt, drei Versuche | Transkript erstellt, kein Versuch |
 
-Beim Worker gibt es einen zusätzlichen Befund ausserhalb des Debian-Inventars.
-In ONNX Runtime 1.32.0 enthalten die native Bibliothek und die Python-Bindung
-Zeichenketten aus dem TLS-1.3-Handshake von Mbed TLS. Das ist im ARM64-Image
-und im x86-64-Wheel für Python 3.14 nachweisbar. Version und Erreichbarkeit des
-eingebetteten TLS-Codes lassen sich daraus allein nicht bestimmen. Vor einer
-Ausnahme für den Worker den Build des Wheels prüfen oder ein vom Hersteller
-bestätigtes korrigiertes Wheel verwenden. [ONNX-Runtime-Pakete](https://pypi.org/project/onnxruntime/1.32.0/#files)
+Auch `large-v3-turbo` mit automatischer Sprechererkennung lieferte im Test mit
+deaktivierter Telemetrie ein Transkript ohne einen solchen Verbindungsversuch.
+Bei einer Wiederholung des Standardlaufs mit einem auf TLS 1.3 beschränkten
+lokalen Gegenüber folgte auf alle drei ClientHello-Nachrichten ein TLS-1.3-
+ServerHello. In einem weiteren Kontrolllauf brach der Client die Verbindung
+mit Zertifikatswarnungen ab. Mit dem nicht vertrauenswürdigen Testzertifikat
+kam keine vollständige TLS-Sitzung zustande.
 
-Für diese drei Meldungen gilt die bestehende Sperre im Container-Scan. Vor dem
-nächsten Release die Paketstände, den Debian-Tracker und die aktuellen Scanberichte
-erneut abgleichen.
+- **Client-Fund, CVE-2026-115490.** Über die standardmässig aktive Telemetrie erreicht
+  ein normaler Auftrag den ausgehenden TLS-Client. Die lokale Inferenz benötigt diese
+  Verbindung nicht. Das belegt einen relevanten Aufrufpfad. Eine erfolgreiche Ausnutzung
+  oder die Übermittlung von Audio bzw. Transkript wurde nicht untersucht. [Herstellerhinweis](https://mbed-tls.readthedocs.io/en/latest/security-advisories/mbedtls-security-advisory-2026-11-tls-version-confusion/)
+- **Server-Fund, CVE-2026-116375.** Der Worker holt Aufträge aus der Datenbank. Seine
+  Konfiguration bietet keinen Mbed-TLS-Server mit SNI-basierter Clientauthentifizierung
+  an. Auch die mitverfolgten Worker-Kindprozesse zeigten im Standardlauf keinen
+  lauschenden TCP-Server. Für diesen Betriebsmodus ist kein betroffener Serverpfad
+  nachgewiesen. [Herstellerhinweis](https://mbed-tls.readthedocs.io/en/latest/security-advisories/mbedtls-security-advisory-2026-11-tls-1-3-hrr-can-bypass-sni/)
+- **Empfehlung.** Telemetrie im Worker vor dem ersten ONNX-Import mit
+  `ORT_DISABLE_TELEMETRY=1` abschalten und als dauerhafte Korrektur ein Wheel
+  mit nachgewiesen gepatchtem Mbed TLS einsetzen (in der 3.6-Reihe ab 3.6.8).
+  Beide Massnahmen beim nächsten Wheel-Wechsel erneut prüfen.
+
+#### XML bei fremden Mediendateien
+
+**Die aktuelle Annahme schliesst XML-Verarbeitung nicht aus.** Uploads, MCP-Dateiimporte
+und Microsoft-365-Importe übergeben die Originaldatei an `probe_audio`. Im Test
+erkannte das dort verwendete Debian-FFprobe ein reguläres lokales DASH-Manifest
+und lieferte eine Dauer. Geprüft wurde die Parser-Komponente, nicht ein Upload mit
+der Endung `.mpd`. Später öffnet noScribe das Original erneut mit PyAV 16.0.1.
+Dieses lehnte dasselbe Manifest ab. Zu diesem Zeitpunkt hat FFprobe den Inhalt
+bereits verarbeitet. [Debian-Bewertung zu CVE-2026-6653](https://security-tracker.debian.org/tracker/CVE-2026-6653)
+
+**Machbarkeitstest.** Ein isolierter Decoder aus den Trixie-Quellen von FFmpeg
+`7:7.1.6-0+deb13u1` wurde ohne libxml2, Netzwerk und Manifest-Demuxer gebaut.
+Seine dynamischen Bibliotheken waren libc und libm. Er wies dasselbe DASH-Manifest
+ab. Je eine synthetische Aufnahme für AAC, AMR, FLAC, M4A, MP3, MP4, Ogg, Opus,
+WAV, WebM und 3GP liess sich in Mono-PCM mit 16 kHz und 16 Bit überführen.
+Aus den Samples entstand jeweils eine neue WAV-Datei mit genau den Chunks
+`fmt ` und `data`. Alle elf WAV-Dateien bestanden `probe_audio` und die anschliessende
+noScribe-Konvertierung. Der Test deckt je ein Codec-Beispiel pro Dateiendung ab.
+
+**Voraussetzung für den produktiven Ausschluss des betroffenen Parsers.** Ein
+solcher Decoder muss bei jedem Eingang vor der ersten Inhaltsprüfung stehen.
+FFprobe und noScribe dürfen ausschliesslich die selbst erzeugte WAV-Datei
+öffnen, auch bei Wiederholungen und bereits gespeicherten Originalen. Der Decoder
+braucht eine isolierte Dateisicht sowie Grenzen für Laufzeit und dekodierte Grösse.
+Vor der Umstellung die von Nutzern benötigten Codec- und Container-Varianten testen.
+Bis zur Umsetzung oder einem korrigierten Trixie-Paket bleibt der XML-Fund offen.
+
+Die Untersuchung ändert die Release-Sperre für die drei Meldungen nicht.
 
 ## Erneute Bewertung für Beta 2
 
