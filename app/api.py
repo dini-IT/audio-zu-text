@@ -79,6 +79,12 @@ def transcript(job_id):
     return current_app.view_functions["download"](job_id, kind)
 
 
+@bp.post("/jobs/<uuid:job_id>/cancel")
+def cancel_job(job_id):
+    job = service().cancel(job_id)
+    return jsonify(job=serialize(job)), 202 if job.status == "cancelling" else 200
+
+
 @bp.get("/jobs/<uuid:job_id>/audio")
 def audio(job_id):
     owned_job(job_id)

@@ -30,13 +30,13 @@
    `M365_*`-Variablen in `.env` gesetzt und die Container neu erstellt werden.
    Ein Neustart ist nach Einrichtung über den lokalen Befehl nicht erforderlich.
 7. [Anmelden](https://audio.example.com/auth/login). Lokale Aufnahmen benötigen
-   keine Graph-Freigabe. Unter «M365-Einstellungen» **OneDrive und SharePoint freigeben**
+   keine Graph-Freigabe. Unter «Einstellungen → Microsoft-Verbindung» **OneDrive und SharePoint freigeben**
    wählen und dasselbe Konto verwenden. Ein anderes Microsoft-Konto wird abgewiesen.
 8. Unter **Microsoft 365** OneDrive oder SharePoint wählen. In SharePoint zuerst eine
    Website und Dokumentbibliothek öffnen. Bis zu 20 Audiodateien auswählen und
    **Auswahl transkribieren** klicken.
 
-Administratoren können die Konfiguration später unter «M365-Einstellungen» ändern,
+Administratoren können die Konfiguration später unter «Einstellungen → Microsoft-Verbindung» ändern,
 beispielsweise einen ablaufenden Clientschlüssel ersetzen. Eine Änderung der Mandanten-
 oder Anwendungs-ID beendet vorhandene Sitzungen und entfernt gespeicherte Graph-Tokens.
 Bei verlorener Entra-Konfiguration bleibt der lokale Einrichtungsbefehl verfügbar.

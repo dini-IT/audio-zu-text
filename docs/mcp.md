@@ -25,9 +25,22 @@ markiert. Nach einem fehlgeschlagenen Dateiimport ist eine neue Dateireferenz n�
 | `get_current_user` | keine | Angemeldetes Konto |
 | `prepare_audio_upload` | Dateiname, Bytezahl, SHA-256, Idempotenzschlüssel; optional Sprache/Sprecher/Modell | Zehn Minuten gültige, datei- und modellgebundene Upload-Freigabe |
 | `transcribe_audio` | `file`, `idempotency_key`, optional `language`, `speakers`, `model` | Auftrag mit ID, Status und gewähltem Modell |
-| `get_transcription_status` | `job_id` | Aktueller Status und gegebenenfalls Fehler |
+| `get_transcription_status` | `job_id` | Status, Warteschlangenposition, grobe Wartezeit und gegebenenfalls Fehler |
 | `list_transcriptions` | optional `page` | Eigene Aufträge, 20 je Seite |
 | `get_transcript` | `job_id`, optional `offset`, `limit` | Textabschnitt und `next_offset` |
+| `cancel_transcription` | `job_id` | Eigenen Auftrag abbrechen; aktueller Status |
+
+`cancel_transcription` benötigt `Transcriptions.Write` und wird nur auf ausdrücklichen
+Wunsch des Benutzers aufgerufen. Wiederholungen sind unschädlich. `cancelling` bedeutet,
+dass der Abbruch angefordert wurde; erst `cancelled` bestätigt das Ende der Verarbeitung.
+Die Originalaufnahme bleibt erhalten. Ein Neustart ist in der Weboberfläche möglich
+und beginnt von vorne. Bei einem unvollständigen MCP-Import die Datei erneut übergeben.
+
+Status- und Listenantworten enthalten `queue` wie die [REST-API](api.md).
+Zeitangaben schätzen den **Start**, nicht die Fertigstellung. `null` bedeutet
+fehlende Schätzgrundlage, nicht sofortiger Start; Zeitspannen nicht als feste
+Zusage darstellen. Fremde Aufträge bleiben bis auf ihren Einfluss auf Position
+und Wartezeit verborgen.
 
 ### Modellwahl im MCP-Client
 

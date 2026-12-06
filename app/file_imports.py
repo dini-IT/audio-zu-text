@@ -16,6 +16,7 @@ from .m365_auth import cipher, decrypt
 from .models import Job, User, utcnow
 from .services import ServiceError, existing_request, fingerprint, options, request_identity, require_active_owner, selected_model
 from .storage import job_dir, probe_audio
+from .queue import finish_cancellation
 
 
 def validate_file_url(value, settings):
@@ -179,3 +180,4 @@ def process_import(settings, sessions, job, tick=lambda: None):
                 finished_at=utcnow(), lease_token=None, remote_url_ciphertext=None))
     finally:
         partial.unlink(missing_ok=True)
+        finish_cancellation(sessions, job.id, job.lease_token)

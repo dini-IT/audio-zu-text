@@ -32,7 +32,7 @@ x-environment: &environment
 
 services:
   db:
-    image: postgres:17-bookworm
+    image: postgres:17-trixie
     environment:
       POSTGRES_DB: noscribe
       POSTGRES_USER: noscribe

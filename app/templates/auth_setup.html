@@ -15,7 +15,7 @@
       <li>Unter «Zertifikate &amp; Geheimnisse» einen Clientschlüssel erstellen. Im Projektverzeichnis auf dem Docker-Rechner folgenden Befehl ausführen:<code class="copy-value">docker compose exec web python -m app.manage configure-entra</code>Mandanten-ID, Anwendungs-ID und den <strong>Wert</strong> des Clientschlüssels eingeben. Der Schlüssel wird verdeckt eingegeben und verschlüsselt gespeichert.</li>
       <li>Anmelden und unter «Administration» die vorhandenen lokalen Aufnahmen ausdrücklich deinem Konto zuordnen. Bis dahin bleiben Bestandsaufnahmen geschützt und unsichtbar.</li>
     </ol>
-    <p class="quiet">Die Ersteinrichtung ist nur direkt auf dem Docker-Rechner möglich. Danach können Administratoren die Entra-Konfiguration in den M365-Einstellungen pflegen. Normale Benutzer sehen dort nur ihre eigene Microsoft-Verbindung.</p>
+    <p class="quiet">Die Ersteinrichtung ist nur direkt auf dem Docker-Rechner möglich. Danach können Administratoren die Entra-Konfiguration unter «Einstellungen → Microsoft-Verbindung» pflegen. Normale Benutzer sehen dort nur ihre eigene Microsoft-Verbindung.</p>
     <a class="button primary" href="{{ url_for('auth.login') }}">Zur Anmeldung</a>
   </section>
 </div>

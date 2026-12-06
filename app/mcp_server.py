@@ -51,15 +51,24 @@ class Profile(BaseModel):
     role: str
 
 
+class QueueView(BaseModel):
+    position: int | None
+    estimate_state: Literal["estimated", "unknown", "worker_unavailable", "import_pending"]
+    wait_min_seconds: int | None
+    wait_max_seconds: int | None
+    wait_label: str
+
+
 class JobView(BaseModel):
     id: str
     filename: str
-    status: Literal["queued", "importing", "running", "completed", "failed"]
+    status: Literal["queued", "importing", "running", "cancelling", "cancelled", "completed", "failed"]
     language: str
     speakers: str
     model: str
     error: str | None
     url: str
+    queue: QueueView | None = None
 
 
 class JobResult(BaseModel):
@@ -189,13 +198,29 @@ def create_mcp(settings, sessions, verifier=None):
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False), meta=security())
     async def get_transcription_status(job_id: uuid.UUID) -> JobResult:
-        """Read a job's status. Poll at intervals of at least 5 seconds; completed enables get_transcript."""
+        """Read a job's status, queue position and approximate time until transcription starts.
+
+        Queue positions exclude running jobs. Wait ranges are estimates, not promises;
+        null wait values mean there is not enough information. Poll at intervals of
+        at least 5 seconds; completed enables get_transcript.
+        """
         return await run(lambda service: JobResult(job=JobView(**service.serialize(service.get(job_id)))))
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False), meta=security())
     async def list_transcriptions(page: Annotated[int, Field(ge=1, le=1000000)] = 1) -> JobList:
         """List only the authenticated user's jobs, newest first, 20 per page."""
         return await run(lambda service: JobList(**service.list(page)))
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True,
+                                         open_world_hint=False), meta=security(True))
+    async def cancel_transcription(job_id: uuid.UUID) -> JobResult:
+        """Cancel the signed-in user's queued or active transcription when they ask to stop it.
+
+        Retains the original recording; partial text is not published. Poll status
+        until cancelled: cancelling means stopping has not yet been acknowledged.
+        A cancelled transcription can be restarted from the beginning in the web app.
+        """
+        return await run(lambda service: JobResult(job=JobView(**service.serialize(service.cancel(job_id)))), write=True)
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False), meta=security())
     async def get_transcript(job_id: uuid.UUID, offset: Annotated[int, Field(ge=0)] = 0,
@@ -220,7 +245,7 @@ def create_mcp(settings, sessions, verifier=None):
     async def health(request):
         def check():
             with sessions() as db:
-                return db.scalar(text("SELECT version_num FROM alembic_version")) == "005"
+                return db.scalar(text("SELECT version_num FROM alembic_version")) == "006"
         try:
             ready = await anyio.to_thread.run_sync(check)
         except Exception:

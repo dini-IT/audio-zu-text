@@ -1,86 +1,39 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-# Audio-zu-Text 0.1.0-beta.1
+# Audio-zu-Text 0.1.0-beta.3
 
-Erste Beta für selbst gehostete Audiotranskription mit noScribe und Microsoft Entra ID.
-Sie richtet sich an Betreiber, die eine begleitete Testinstallation einrichten und
-Rückmeldungen geben möchten. Noch kein stabiler Release mit langfristigem Support.
+## Neu seit Beta 2
 
-## Enthalten
+- **Warteschlange.** Auftragsliste, Detailansicht, REST und MCP zeigen die Position eines wartenden Auftrags. Sobald genügend Vergleichsdaten vorliegen, erscheint eine geschätzte Zeitspanne bis zum Start. Bei ausstehendem Dateiimport wird die Position nach dem Import bestimmt.
+- **Abbrechen.** Eigene wartende Aufträge lassen sich sofort aus der Warteschlange nehmen. Bei laufender Verarbeitung zeigt die App zunächst „Wird abgebrochen“. Sobald die Verarbeitung beendet ist, erscheint „Abgebrochen“. Die bereits gespeicherte Originalaufnahme kann erneut von vorne transkribiert werden. Auch REST und MCP unterstützen den Abbruch.
+- **Aufbewahrung.** Unter *Einstellungen → Aufbewahrung* können Benutzer eine persönliche Frist und Administratoren eine Höchstfrist für alle festlegen. Beide sind anfangs ausgeschaltet. Möglich sind 1 bis 3650 Tage. Sind beide Fristen gesetzt, gilt die kürzere.
+- **noScribe 0.8.** Der CPU-Worker verwendet den offiziellen Release 0.8. `large-v3-turbo` ist das Standardmodell. Für eine schnellere Verarbeitung kann ein MCP-Client `small` auswählen.
 
-- Web-Upload, persönliche Auftragslisten, Sprachwahl und optionale Sprechererkennung.
-- Neutraler Auftritt ohne Betreiberlogo; Name, Untertitel, Logo und Farben konfigurierbar.
-- [Getting Started](getting-started.md) und [Konfiguration im README](../README.md#konfiguration).
-- TXT-/HTML-Export und Download der Originalaufnahme.
-- Anmeldung über den eigenen Entra-Mandanten mit `Audio.User` und `Audio.Admin`.
-- REST-API, persönliche API-Tokens und signierte Webhooks.
-- MCP über Streamable HTTP und persönliche OAuth-Anmeldung; `large-v3-turbo`
-  als Standard, `small` als schnelle Option. Die Weboberfläche verwendet das
-  konfigurierte Standardmodell.
-- Optionale OneDrive-/SharePoint-Anbindung mit separater Berechtigungsfreigabe.
-- Im Docker-Build enthaltenes Quellcodearchiv, erreichbar über den sichtbaren
-  Link «Quellcode · AGPL-3.0» – unabhängig vom Zugang zu GitHub.
+## Bestehende Installation aktualisieren
 
-## Installation und Aktualisierung
+1. Neue Aufträge pausieren, wartende und laufende Aufträge auslaufen lassen und eine konsistente Sicherung von Datenbank, Dateien und Konfiguration erstellen. [Sicherungsanleitung](operations.md#konsistentes-backup)
+2. **Bei Beta 1 auf Bookworm** zuerst den dokumentierten Wechsel der PostgreSQL-Datenbank auf Trixie durchführen. [Upgrade von Bookworm](upgrading-trixie.md)
+3. **Ab Beta 2 auf Trixie** den Tag holen, auschecken und alle Anwendungsdienste aus diesem Stand neu bauen und starten:
 
-Voraussetzungen: Linux-Docker-Host mit Compose, mindestens 8 GB RAM als Ausgangspunkt,
-mehrere GB freier Speicher, eigene Entra-App und korrekt eingerichtetes HTTPS.
-Geprüfte Referenzinstallation: Debian 13, x86-64, 4 CPUs und 16 GiB RAM.
-Der mitgelieferte Worker rechnet auf der CPU.
+   ```sh
+   git fetch --tags origin
+   git switch --detach v0.1.0-beta.3
+   ./start.sh
+   docker compose ps
+   ```
 
-Nach Veröffentlichung des Tags:
+   Beim Start ergänzt Migration `006` die Aufbewahrungsfristen und Abbruchzustände. Für einen Rückwechsel auf Beta 2 die Sicherung von vor der Migration zusammen mit dem früheren Anwendungsstand wiederherstellen.
+4. Eine kurze Testaufnahme transkribieren. Vor dem Aktivieren einer Frist prüfen, welche bereits gespeicherten Aufnahmen darunterfallen.
 
-```sh
-git clone --branch v0.1.0-beta.1 https://github.com/dini-IT/audio-zu-text.git
-cd audio-zu-text
-./start.sh
-```
+Die Frist läuft ab Abschluss, Fehler oder bestätigtem Abbruch. Nach Ablauf entfernt die App den Auftrag einschliesslich Audio, Transkript, Vorschau, Protokollen und Webhook-Zustellinformationen endgültig. Wartende und aktive Aufträge bleiben erhalten. Für Backups, heruntergeladene Kopien und Quelldateien in Microsoft 365 gelten deren eigene Aufbewahrungsregeln. [Konfiguration](../README.md#automatische-aufbewahrung)
 
-Die vollständige [Installation](installation.md) beschreibt DNS, Zertifikate und
-Entra. Vor Updates Datenbank, Aufnahmen und Konfiguration sichern.
-Bestehende Installationen müssen ihre Domain in `APP_DOMAIN` ausdrücklich setzen.
-Web und Worker aus demselben Stand neu bauen. Die beiden Standardmodelle werden
-auf geprüfte Revisionen fixiert; ältere Modell-Caches werden einmal abgeglichen
-und um Lizenzhinweise ergänzt. Dafür muss der Modell-Download erreichbar sein.
+## Neu installieren
 
-## Prüfung und Grenzen
+Die [Einstiegsanleitung](getting-started.md) führt von der Installation des Release-Tags bis zur ersten Transkription. Sie beschreibt auch HTTPS und die erforderliche Microsoft-Entra-Anmeldung.
 
-Die [frische Installation](installation-test.md) wurde mit echter Anmeldung,
-Transkription eines öffentlichen Demoausschnitts, Downloads, Backup/Restore und
-Neustart geprüft. Der Beta-Kandidat ergänzt Tests für den Quellcode-Download,
-den Ausschluss von Betriebsdaten und die fixierten Modellstände. GitHub CI prüft
-Integrationstests, den echten CPU-Worker-Build und die vollständige Historie auf
-bekannte Secret-Muster. Abhängigkeitsinventare werden als CI-Artefakte aufbewahrt.
+## Prüfung und Downloads
 
-Noch nicht als vollständiger Ende-zu-Ende-Test in der Referenzinstallation
-validiert: normaler Benutzer gegenüber nicht zugewiesenem Konto, OneDrive/
-SharePoint, Webhook-Zustellung und die vollständige Claude-OAuth-Verbindung.
-Automatisierte Tests decken die zugehörigen Rollen- und Besitzerprüfungen ab.
-Last-/Langzeitbetrieb, Zertifikatserneuerung und regelmässige Offsite-Sicherungen
-sind zusätzlich durch den jeweiligen Betreiber zu prüfen und einzurichten.
+Mit künstlicher Sprache wurden beide Modelle lokal unter noScribe 0.8 geprüft, einschliesslich Live-Text, Prozentanzeige und automatischer Sprechererkennung mit `small`. Beim Abbruch eines laufenden Testauftrags endeten die drei zugehörigen Prozesse. Das Original blieb erhalten.
 
-Die [Sicherheitsprüfung](security-review.md) nennt behobene Pakete und drei
-befristet dokumentierte CVE-Ausnahmen im festgelegten Inferenz-Worker sowie zwei
-unter Linux nicht anwendbare Build-Meldungen. Der
-Worker darf ausschliesslich vertrauenswürdige Modell-Checkpoints laden.
+Das Quellenarchiv enthält ein Dateimanifest. Zum Release gehören ausserdem die SHA-256-Prüfsummen und ein Validierungsarchiv mit den CI-Ergebnissen, Abhängigkeitsinventaren und Auditberichten. Die dokumentierten befristeten Ausnahmen für den Inferenz-Worker und die Grenzen der Betriebsprüfung sind in der [Sicherheitsbewertung](security-review.md) und im [Installationstest](installation-test.md) beschrieben.
 
-Weitere Grenzen:
-
-- Keine Bearbeitung von Transkripten und keine automatische Ordnerüberwachung.
-- Dialekte, Namen und wichtige Aussagen anhand der Originalaufnahme prüfen.
-- Jeder MCP-Benutzer muss sich einmal in der Weboberfläche anmelden.
-- Ein KI-Client erhält die Transkripttexte, die über den Konnektor abgerufen werden.
-- Docker Compose startet einen nur als `unhealthy` markierten Container nicht von
-  selbst neu. Neustartregeln greifen bei beendeten Prozessen; Überwachung bleibt nötig.
-- Native Datei-Anhänge werden nicht von jedem MCP-Client automatisch übertragen.
-  Der Web-Upload mit anschliessender MCP-Abfrage ist der gemeinsame Weg.
-
-## Lizenz, Lieferung und Rückmeldungen
-
-Eigener Projektinhalt: **AGPL-3.0-only**. Drittsoftware und Modelle behalten ihre
-[Lizenzen und Namensnennungen](../THIRD_PARTY_NOTICES.md).
-Dieser Release enthält Quellcode, keine fertigen Container-Images, Modellgewichte,
-Zugangsdaten oder Demoaufnahmen. Die Abhängigkeitsinventare beziehen sich auf den
-geprüften Build, nicht auf sämtliche zukünftig aufgelösten Unterabhängigkeiten.
-
-Fehler mit synthetischen Daten über die [Issue-Vorlagen](https://github.com/dini-IT/audio-zu-text/issues/new/choose)
-melden. Sicherheitsprobleme vertraulich gemäss [SECURITY.md](../SECURITY.md).
+Der eigene Projektinhalt steht unter AGPL-3.0-only. [Lizenzen und Namensnennungen der Drittkomponenten](../THIRD_PARTY_NOTICES.md)

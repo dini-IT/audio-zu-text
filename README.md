@@ -4,12 +4,16 @@
 Selbst gehostete Transkription mit **noScribe**, Microsoft-Entra-Anmeldung,
 Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server verarbeitet.
 
-**Erste Beta: `0.1.0-beta.1`.** Für begleitete Testinstallationen; bekannte Grenzen
-und geprüfter Umfang stehen in den [Beta-Release-Notizen](docs/beta-release.md).
+**Version 0.1.0** ist der erste stabile Quellcode-Release.
+[Release-Notizen und Upgrade](docs/release-0.1.0.md)
 
 ## Funktionen
 
 - Audio hochladen, Verarbeitung verfolgen, Original und Transkript herunterladen.
+- Live-Transkript und geschätzter Fortschritt in Prozent während der Verarbeitung.
+- Warteschlangenposition und grobe Wartezeit bis zum Start.
+- Wartende oder laufende Transkriptionen abbrechen und später neu starten.
+- Optionale persönliche Aufbewahrungsfrist und zentrale Höchstfrist für Aufnahmen.
 - Neutraler Auftritt; eigener Name, Untertitel, Logo und Farben konfigurierbar.
 - TXT- und HTML-Export, Sprachauswahl und optionale Sprechererkennung.
 - Persönliche Benutzerbereiche mit den Rollen `Audio.User` und `Audio.Admin`.
@@ -34,10 +38,17 @@ Python 3, OpenSSL, mindestens 8 GB Docker-RAM, mehrere GB freien Speicher und ei
 Microsoft-Entra-Mandanten mit Berechtigung zur App-Registrierung. Die geprüfte
 Referenzinstallation verwendet Debian 13, 4 CPUs und 16 GiB RAM; der Worker rechnet auf der CPU.
 
-1. Die erste Beta klonen und starten:
+Ab `v0.1.0-beta.2` verwendet die Anwendung **Debian 13 (Trixie)** für
+die Python-3.14.10-Container und PostgreSQL 17. Caddy verwendet Alpine Linux.
+Die [Versionswahl](docs/installation.md#container-basis) berücksichtigt die
+verfügbaren nativen Audio-Pakete.
+Beta 1 verwendet noch Bookworm; vor dem Wechsel bestehender Installationen
+die [Trixie-Upgrade-Anleitung](docs/upgrading-trixie.md) beachten.
+
+1. Version 0.1.0 klonen und starten.
 
    ```sh
-   git clone --branch v0.1.0-beta.1 https://github.com/dini-IT/audio-zu-text.git
+   git clone --branch v0.1.0 https://github.com/dini-IT/audio-zu-text.git
    cd audio-zu-text
    ./start.sh
    ```
@@ -98,6 +109,32 @@ Aufträge behalten ihre Modellwahl. Ein eigenes Modell-Repository muss zu
 faster-whisper/CTranslate2 passen und ist nicht Teil der Modell-/Lizenzprüfung.
 Ein vorgeschalteter Reverse Proxy muss den kanonischen Host weitergeben und die
 HTTPS-Verbindung zum mitgelieferten Caddy verifizieren. [HTTPS-Varianten](docs/installation.md#öffentliches-https).
+
+### Automatische Aufbewahrung
+
+Unter **Einstellungen → Aufbewahrung** kann jeder Benutzer eine persönliche Frist
+für seine Aufnahmen setzen. Administratoren können dort zusätzlich eine zentrale
+Höchstfrist für alle Benutzer festlegen. Gültig sind **1 bis 3650 Tage**; ein leeres
+Feld schaltet die jeweilige Regel aus. Sind beide gesetzt, gilt die kürzere Frist.
+Die Regeln werden in der Datenbank gespeichert, nicht in `.env`.
+
+**Standard: beide Regeln ausgeschaltet.** Aktivieren oder Ändern einer Frist verlangt
+die Bestätigung der endgültigen Löschung und gilt auch für bereits gespeicherte
+Aufnahmen. Die Frist beginnt nach Abschluss, Fehler oder bestätigtem Abbruch.
+Wartende und laufende Aufträge werden nicht gelöscht. Der bestehende Importer entfernt
+abgelaufene Aufträge samt Audio, Transkripten, Vorschauen, Protokollen und
+Webhook-Zustellinformationen im Hintergrund. Quelldateien in Microsoft 365,
+heruntergeladene Kopien und Backups bleiben erhalten. [Betriebsdetails](docs/operations.md#automatische-aufbewahrung).
+
+### Transkription abbrechen
+
+In der Auftragsansicht **Transkription abbrechen** wählen. Wartende Aufträge werden
+sofort aus der Warteschlange genommen; laufende zeigen zunächst **Wird abgebrochen**.
+Erst nachdem Worker oder Importer die Verarbeitung beendet haben, erscheint
+**Abgebrochen**. Die Originalaufnahme bleibt gespeichert und kann erneut transkribiert
+werden; der neue Versuch beginnt von vorne. Bei einem unvollständigen MCP-Dateiimport
+die Datei erneut übergeben. [REST](docs/api.md) und [MCP](docs/mcp.md) unterstützen
+denselben Abbruch für eigene Aufträge.
 
 ### Anmeldung und Geheimnisse
 

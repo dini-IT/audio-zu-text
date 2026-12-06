@@ -11,6 +11,8 @@ __pycache__
 *.pyc
 
 # Local configuration, credentials and operator artifacts.
+compose.override.yaml
+compose.override.yml
 .env.*
 !.env.example
 *.pem

@@ -17,7 +17,8 @@ class Base(DeclarativeBase):
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (UniqueConstraint("tenant_id", "object_id", name="uq_user_identity"),
-                     CheckConstraint("role IN ('user', 'admin')", name="user_role"))
+                     CheckConstraint("role IN ('user', 'admin')", name="user_role"),
+                     CheckConstraint("retention_days IS NULL OR retention_days BETWEEN 1 AND 3650", name="user_retention_days"))
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[str] = mapped_column(String(36))
     object_id: Mapped[str] = mapped_column(String(36))
@@ -25,6 +26,7 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(16), default="user")
     active: Mapped[bool] = mapped_column(default=True)
+    retention_days: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -32,7 +34,7 @@ class User(Base):
 class Job(Base):
     __tablename__ = "jobs"
     __table_args__ = (
-        CheckConstraint("status IN ('queued', 'importing', 'running', 'completed', 'failed')", name="job_status"),
+        CheckConstraint("status IN ('queued', 'importing', 'running', 'cancelling', 'cancelled', 'completed', 'failed')", name="job_status"),
         Index("ix_jobs_status_created", "status", "created_at"),
         Index("ix_jobs_owner_created", "owner_id", "created_at"),
         CheckConstraint("(owner_id IS NOT NULL AND NOT legacy_unassigned) OR (owner_id IS NULL AND legacy_unassigned)", name="job_owner_required"),
@@ -79,6 +81,14 @@ class Transcript(Base):
     text_content: Mapped[str] = mapped_column(Text)
     html_content: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class RetentionSettings(Base):
+    __tablename__ = "retention_settings"
+    __table_args__ = (CheckConstraint("id = 1", name="retention_singleton"),
+                     CheckConstraint("days IS NULL OR days BETWEEN 1 AND 3650", name="global_retention_days"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    days: Mapped[int | None]
 
 
 class IntegrationConfig(Base):
