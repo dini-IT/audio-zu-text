@@ -153,6 +153,12 @@ def create_app(settings=None):
     def index():
         return render_template("index.html")
 
+    @app.get("/youtube")
+    def youtube():
+        with sessions() as db:
+            worker = worker_state(db)
+        return render_template("youtube.html", worker=worker)
+
     @app.get("/api/jobs")
     def jobs():
         page = max(1, request.args.get("page", 1, type=int))

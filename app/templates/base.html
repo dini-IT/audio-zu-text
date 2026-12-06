@@ -9,9 +9,9 @@
   <meta name="theme-color" content="{{ branding.primary_color }}">
   <title>{% block title %}Aufnahmen{% endblock %} · {{ branding.name }}</title>
   {% if branding.logo %}<link rel="icon" href="{{ url_for('branding.logo') }}">{% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-lifecycle') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-transcription-tabs') }}">
   <link rel="stylesheet" href="{{ url_for('branding.theme') }}">
-  <script src="{{ url_for('static', filename='app.js', v='20261204-lifecycle') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v='20261206-transcription-tabs') }}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Zum Inhalt</a>
@@ -23,7 +23,7 @@
     <button class="nav-toggle button small" type="button" aria-controls="primary-nav" aria-expanded="false">{{ icon('menu') }} Menü</button>
     <nav id="primary-nav" aria-label="Hauptnavigation">
       {% if current_user %}
-      {% set recordings_active = request.endpoint in ('index', 'detail') %}
+      {% set recordings_active = request.endpoint in ('index', 'youtube', 'detail') %}
       {% set settings_active = request.endpoint == 'm365.settings_page' or request.blueprint in ('api_keys', 'mcp_settings', 'retention_settings') %}
       <div class="nav-primary">
         <a class="button primary nav-create" href="{{ url_for('index') }}#upload">{{ icon('plus') }} Neue Transkription</a>

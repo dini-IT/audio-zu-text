@@ -39,10 +39,25 @@ def test_rejects_links_outside_single_youtube_video(url):
         video_id(url)
 
 
+def test_transcription_views_link_to_each_other_and_show_the_selected_form(app, client):
+    recordings = client.get("/").text
+    youtube = client.get("/youtube").text
+    assert 'href="/" aria-current="page">Meine Aufnahmen</a>' in recordings
+    assert 'href="/youtube">YouTube</a>' in recordings
+    assert 'id="upload-form"' in recordings and 'id="youtube-mode"' not in recordings
+    assert 'href="/">Meine Aufnahmen</a>' in youtube
+    assert 'href="/youtube" aria-current="page">YouTube</a>' in youtube
+    assert 'action="/jobs/youtube"' in youtube and 'id="upload-form"' not in youtube
+    assert 'value="after_stream"' in youtube and 'value="live_preview"' in youtube
+    assert app.test_client().get("/youtube").location.endswith("/auth/login")
+
+
 @pytest.mark.parametrize(("choice", "source", "phase"), [
     ("after_stream", "youtube", "recording"), ("live_preview", "youtube_live", "live_transcribing")])
 def test_ui_modes_private_preview_and_cancel(app, client, token, choice, source, phase):
-    assert 'id="youtube-mode"' in client.get("/").text
+    page = client.get("/youtube")
+    assert page.status_code == 200
+    assert 'id="youtube-mode"' in page.text
     assert client.post("/jobs/youtube", data={"url": URL}).status_code == 400
     response = client.post("/jobs/youtube", data={"url": URL, "mode": choice, "csrf_token": token})
     assert response.status_code == 303

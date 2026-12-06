@@ -86,9 +86,14 @@ code { font-size: .9em; overflow-wrap: anywhere; }
 .dropzone strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 #file-description { margin-top: 2px; color: var(--muted); font-size: 13px; }
 .dropzone small { margin-top: 9px; font-size: 11px; color: var(--muted); }
-.youtube-import { margin-top: 20px; }
-.youtube-import summary { width: fit-content; cursor: pointer; }
-.youtube-import form > .field { margin-top: 16px; }
+.transcription-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px 24px; }
+.transcription-heading h1 { margin: 0; }
+.transcription-tabs { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.transcription-tabs a { display: grid; place-items: center; min-height: 38px; padding: 6px 16px; border-radius: 7px; color: var(--muted); text-decoration: none; font-weight: 550; }
+.transcription-tabs a:hover { color: var(--navy); background: var(--bg); }
+.transcription-tabs a[aria-current="page"] { background: var(--navy); color: white; }
+.youtube-panel form > .field + .field { margin-top: 16px; }
+.youtube-panel .quiet { margin: 6px 0 0; }
 .form-bottom { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 16px; margin-top: 20px; }
 .field { min-width: 0; }
 .field label, .cloud-search label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 550; color: var(--brand); }
@@ -257,6 +262,8 @@ a.job-row:focus-visible { outline-offset: -3px; }
   .account-menu > span { max-width: 135px; }
   .page-content { padding: 25px 16px 20px; }
   .page-heading { margin-bottom: 22px; }
+  .transcription-tabs { width: 100%; }
+  .transcription-tabs a { flex: 1; min-height: 44px; }
   h1 { font-size: 28px; letter-spacing: -.7px; }
   .lead { font-size: 13px; }
   .upload-panel { padding: 18px; }

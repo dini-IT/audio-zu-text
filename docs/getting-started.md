@@ -115,7 +115,7 @@ mit einer leeren Vorschau.
 
 ### Eine Predigt per YouTube-Link transkribieren
 
-Unter **Meine Aufnahmen → YouTube-Link verwenden** den Link zu einem einzelnen
+In der Transkriptionsansicht oben den Reiter **YouTube** wählen und den Link zu einem einzelnen
 Video oder Livestream einfügen. Sprache und Sprechererkennung wählen und
 **Transkribieren** anklicken. Videos und archivierte Livestreams werden in voller
 Länge übernommen, auch bei einem Link mit Zeitmarke.

@@ -12,6 +12,12 @@ const loginRequired = response => {
 };
 
 if ($("#dashboard")) {
+  // Keep links to the former inline YouTube form working after the move.
+  function followYouTubeBookmark() {
+    if (window.location.hash === "#youtube-url") window.location.replace($("#youtube-tab").href + "#youtube-url");
+  }
+  followYouTubeBookmark();
+  window.addEventListener("hashchange", followYouTubeBookmark);
   let currentPage = 1;
   let pages = 1;
   let timer;

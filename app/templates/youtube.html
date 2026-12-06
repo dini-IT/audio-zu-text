@@ -1,0 +1,29 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block title %}YouTube{% endblock %}
+{% block content %}
+<div class="page-content">
+  {% include "_transcription_heading.html" %}
+  <section class="upload-panel youtube-panel" aria-labelledby="youtube-heading">
+    <div class="section-title"><h2 id="youtube-heading">Video oder Livestream</h2></div>
+    <form method="post" action="{{ url_for('submit_youtube') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="youtube-url">YouTube-Link</label>
+        <input type="url" id="youtube-url" name="url" maxlength="2048" placeholder="https://www.youtube.com/watch?v=…" required></div>
+      <div class="field"><label for="youtube-mode">Bei laufendem Stream</label>
+        <select id="youtube-mode" name="mode" aria-describedby="youtube-hint">
+          <option value="after_stream">Nach Streamende transkribieren</option>
+          <option value="live_preview">Während des Streams mitlesen</option>
+        </select>
+        <p id="youtube-hint" class="quiet">Bei laufenden Streams beginnt die Aufnahme, sobald dein Auftrag an der Reihe ist. Videos und archivierte Streams werden vollständig transkribiert.</p>
+      </div>
+      <div class="form-bottom">
+        <div class="field"><label for="youtube-language">Sprache</label><select id="youtube-language" name="language">{% for value, label in languages.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="youtube-speakers">Sprechererkennung</label><select id="youtube-speakers" name="speakers">{% for value, label in speakers.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+        <button class="button primary" type="submit">Transkribieren</button>
+      </div>
+    </form>
+    <div class="worker-line" role="status"><span class="dot {{ worker.state }}"></span><span>{{ worker.label }}</span></div>
+  </section>
+</div>
+{% endblock %}
