@@ -1,9 +1,9 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
 {% extends "base.html" %}
-{% block title %}M365-Einstellungen{% endblock %}
+{% block title %}Microsoft-Verbindung{% endblock %}
 {% block content %}
 <div class="page-content">
-  <section class="page-heading compact"><h1>M365-Einstellungen</h1><p class="lead">Verbindung zu OneDrive und SharePoint verwalten.</p></section>
+  <section class="page-heading compact"><h1>Microsoft-Verbindung</h1><p class="lead">Verbindung zu OneDrive und SharePoint verwalten.</p></section>
   <section class="upload-panel settings-panel">
     <h2>{{ 'Verbunden mit ' + connection.display_name if connection else 'Microsoft-Konto verbinden' }}</h2>
     {% if connection %}<p>{{ connection.username }}</p><div class="center-actions"><a class="button primary" href="{{ url_for('m365.browser') }}">Audiodateien auswählen</a><form method="post" action="{{ url_for('m365.disconnect') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit">Verbindung trennen</button></form></div>{% endif %}

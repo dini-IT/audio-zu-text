@@ -14,7 +14,7 @@ from sqlalchemy import text
 from app import create_app
 from app.config import Settings
 from app.m365_auth import cipher
-from app.models import IntegrationConfig, User
+from app.models import IntegrationConfig, RetentionSettings, User
 
 TENANT = '11111111-1111-1111-1111-111111111111'
 CLIENT = '22222222-2222-2222-2222-222222222222'
@@ -44,8 +44,9 @@ def app(tmp_path):
     app = create_app(settings)
     app.config["TESTING"] = True
     with app.extensions["db_engine"].begin() as connection:
-        connection.execute(text("TRUNCATE TABLE webhook_deliveries, api_tokens, transcripts, jobs, workers, browser_sessions, m365_connections, integration_config, audit_events, users"))
+        connection.execute(text("TRUNCATE TABLE webhook_deliveries, api_tokens, transcripts, jobs, workers, browser_sessions, m365_connections, integration_config, audit_events, users, retention_settings"))
     with app.extensions['sessions'].begin() as db:
+        db.add(RetentionSettings(id=1))
         db.add(IntegrationConfig(id=1, tenant_id=TENANT, client_id=CLIENT,
                                  secret_ciphertext=cipher(settings).encrypt(b'initial-test-secret').decode()))
         user = User(tenant_id=TENANT, object_id=OBJECT, display_name='Test Person',

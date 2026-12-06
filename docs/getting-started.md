@@ -21,10 +21,10 @@ python3 --version
 openssl version
 ```
 
-## 2. Die Beta starten
+## 2. Audio-zu-Text starten
 
 ```sh
-git clone --branch v0.1.0-beta.1 https://github.com/dini-IT/audio-zu-text.git
+git clone --branch v0.1.0 https://github.com/dini-IT/audio-zu-text.git
 cd audio-zu-text
 ./start.sh
 ```
@@ -94,12 +94,24 @@ Graph-Dateiberechtigungen nötig. MFA und Conditional Access bleiben Sache des M
 1. `https://audio.test` öffnen und **Mit Microsoft anmelden** wählen.
 2. Eine eigene kurze Aufnahme hochladen, zum Beispiel 20 bis 60 Sekunden Sprache.
 3. Sprache wählen und für den ersten Test die Sprechererkennung ausschalten.
-4. Auf **Fertig** warten. Anschliessend den Auftrag öffnen und TXT oder HTML herunterladen.
+4. Den Auftrag öffnen: Das **Live-Transkript** wächst mit jedem erkannten Abschnitt.
+   Der Balken zeigt den geschätzten Gesamtfortschritt, einschliesslich Vorbereitung
+   und Sprechererkennung. Auf **Fertig** warten und TXT oder HTML herunterladen.
 5. Den Text mit der Aufnahme vergleichen. Dialekte und Namen können Fehler enthalten.
 
 Standard ist `large-v3-turbo`. Für einen schnelleren Test `NOSCRIBE_MODEL=small`
 in `.env` setzen und `docker compose up -d` ausführen; das gilt für neue Aufträge.
 Bereits angelegte Aufträge behalten ihr Modell. MCP erlaubt die Modellwahl pro Auftrag.
+
+Die Live-Ansicht aktualisiert sich ungefähr jede Sekunde. noScribe liefert Wörter
+in erkannten Abschnitten; während ein Abschnitt berechnet wird, kann die Anzeige
+kurz stehen bleiben. 100 % werden erst nach erfolgreichem Speichern gemeldet.
+Du kannst die Seite schliessen und später wieder öffnen. **Automatisch folgen**
+führt zum neuesten Text; beim Zurückscrollen pausiert das Nachführen.
+Bei langen Aufnahmen zeigt die Vorschau die letzten 50 000 Zeichen. Das fertige
+Transkript enthält weiterhin den vollständigen Text. Ein fehlgeschlagener Versuch
+wird nicht als fertiges Transkript veröffentlicht; ein erneuter Versuch startet
+mit einer leeren Vorschau.
 
 ## 6. Die Installation anpassen
 
@@ -131,4 +143,4 @@ Vor einem breiteren Einsatz eine Sicherung samt Wiederherstellung prüfen.
 | `.env`-Änderung wird nicht übernommen | `docker compose up -d` ausführen; `restart` allein reicht nicht |
 
 Nur Protokolle ohne Tokens, Schlüssel, Aufnahmen oder Transkriptinhalte weitergeben.
-Die [Beta-Hinweise](beta-release.md) nennen den geprüften Umfang und verbleibende Grenzen.
+Die [Release-Notizen](release-0.1.0.md) beschreiben die geprüften Funktionen und die bekannten Grenzen.

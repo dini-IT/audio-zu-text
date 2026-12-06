@@ -1,6 +1,48 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## 0.1.0 – 5. Dezember 2026
+
+Erster stabiler Quellcode-Release mit dem Funktionsstand von Beta 3 und
+Datenbankschema `006`. Auf zwei Linux-Installationen wurden die
+Wiederherstellung und die Transkription über die Weboberfläche geprüft.
+Ein zusätzlicher MCP-Auftrag lieferte für dieselbe Aufnahme denselben Wortlaut
+und Zeitstempel wie der Webtest. [Release-Notizen und Upgrade](docs/release-0.1.0.md)
+
+## 0.1.0-beta.3 – 4. Dezember 2026
+
+- Transkriptionsengine von noScribe 0.7.2 auf den offiziellen Release 0.8 aktualisiert.
+- Persönliche Aufbewahrungsfrist und zentrale Administrator-Höchstfrist unter
+  Einstellungen → Aufbewahrung. Standardmässig ausgeschaltet; bei zwei gesetzten
+  Fristen gilt die kürzere. Beendete Aufnahmen samt Transkripten und Arbeitsdateien
+  werden nach Fristablauf über den vorhandenen Importer entfernt.
+- Wartende und laufende Aufträge in Weboberfläche, REST und MCP abbrechen.
+  Der Status bestätigt den Abbruch erst nach dem Beenden der Verarbeitung;
+  Originalaufnahmen bleiben für einen neuen Versuch erhalten.
+- Schema-Migration `006` für die optionalen Fristen und Abbruchstatus.
+  Beim Update aktive Aufträge auslaufen lassen und alle Anwendungsdienste aus
+  demselben Quellstand neu bauen und starten.
+- Warteschlangenposition und grobe Wartezeit bis zum Start in Auftragsliste,
+  Detailansicht sowie REST- und MCP-Status. Schätzungen berücksichtigen verfügbare
+  Worker, Audiodauer, Modell und Sprechererkennung. Bei fehlender Datengrundlage
+  oder unterbrochener Verarbeitung wird keine Wartezeit erfunden.
+
+## 0.1.0-beta.2 – 4. Dezember 2026
+
+- Live-Transkript und prozentualer Fortschritt in der Auftragsansicht, einschliesslich
+  Sprechererkennung, automatischem Nachführen und Wiederaufnahme nach einem Neuladen.
+- Aufgeräumte Navigation mit hervorgehobener neuer Transkription, gebündelten
+  Einstellungen und aktiver Bereichsmarkierung auch auf Transkriptseiten.
+- Debian 13 (Trixie) als Basis für die Anwendungscontainer und PostgreSQL 17,
+  einschliesslich Testdatenbank. PostgreSQL bleibt bei Version 17.
+- Python von 3.12 auf 3.14.10 aktualisiert. Python 3.15 benötigt noch passende
+  offizielle Binärpakete für den vollständigen Audio-Stack; siehe
+  [Versionswahl](docs/installation.md#container-basis).
+- Worker-Build prüft zusätzlich echtes WAV-/MP3-Decoding mit TorchCodec und
+  faster-whisper. Die Abhängigkeitsberichte nennen die Debian-Version ausdrücklich.
+- [Upgrade-Anleitung](docs/upgrading-trixie.md) für bestehende Bookworm-Datenbanken;
+  lokale Compose-Overrides bleiben ausserhalb von Git und Docker-Buildkontext.
+
 ## 0.1.0-beta.1 – erste Beta
 
 ### Quellcodeangebot und Modellnachweise

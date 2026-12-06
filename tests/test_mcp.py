@@ -71,6 +71,21 @@ def reference():
                 file_id='file-test', file_name='memo.wav', mime_type='audio/wav')
 
 
+def test_health_requires_current_schema(app):
+    from sqlalchemy import text
+    sessions = app.extensions['sessions']
+    with http_server(app) as settings:
+        response = requests.get(settings.base_url + '/healthz', timeout=5)
+        assert response.status_code == 200 and response.json() == {'status': 'ok'}
+        try:
+            with sessions.begin() as db:
+                db.execute(text("UPDATE alembic_version SET version_num='005'"))
+            assert requests.get(settings.base_url + '/healthz', timeout=5).status_code == 503
+        finally:
+            with sessions.begin() as db:
+                db.execute(text("UPDATE alembic_version SET version_num='006'"))
+
+
 def test_real_http_sdk_tools_schema_owner_and_transcript(app):
     raw, _ = credential(app)
     sessions = app.extensions['sessions']
@@ -85,7 +100,7 @@ def test_real_http_sdk_tools_schema_owner_and_transcript(app):
             async with httpx2.AsyncClient(headers={'Authorization': 'Bearer ' + raw}) as http:
                 async with Client(streamable_http_client(settings.base_url + '/mcp', http_client=http)) as client:
                     tools = {tool.name: tool for tool in (await client.list_tools()).tools}
-                    assert set(tools) == {'get_current_user', 'transcribe_audio', 'prepare_audio_upload', 'get_transcription_status', 'list_transcriptions', 'get_transcript'}
+                    assert set(tools) == {'get_current_user', 'transcribe_audio', 'prepare_audio_upload', 'get_transcription_status', 'list_transcriptions', 'get_transcript', 'cancel_transcription'}
                     start = tools['transcribe_audio']
                     assert start.meta['openai/fileParams'] == ['file']
                     assert start.annotations.idempotent_hint and not start.annotations.read_only_hint
@@ -132,7 +147,7 @@ def test_http_no_session_bypass_owner_isolation_and_revocation(app):
         def call(name, arguments=None):
             return rpc(settings, raw, 'tools/call', {'name': name, 'arguments': arguments or {}})
         assert call('list_transcriptions').json()['result']['structuredContent']['total'] == 0
-        for tool in ('get_transcription_status', 'get_transcript'):
+        for tool in ('get_transcription_status', 'get_transcript', 'cancel_transcription'):
             response = call(tool, {'job_id': str(job.id)})
             assert response.json()['result']['isError']
             assert 'not_found' in response.text
@@ -177,6 +192,9 @@ def test_entra_valid_token_signature_and_readonly_scope_challenge(app, signing):
         assert rpc(settings, raw, 'tools/call', {'name': 'get_current_user', 'arguments': {}}).status_code == 200
         response = rpc(settings, raw, 'tools/call', {'name': 'transcribe_audio',
                        'arguments': {'file': reference(), 'idempotency_key': 'write-denied'}}).json()['result']
+        assert response['isError'] and 'insufficient_scope' in response['_meta']['mcp/www_authenticate'][0]
+        response = rpc(settings, raw, 'tools/call', {'name': 'cancel_transcription',
+                       'arguments': {'job_id': str(uuid.uuid4())}}).json()['result']
         assert response['isError'] and 'insufficient_scope' in response['_meta']['mcp/www_authenticate'][0]
     with app.extensions['sessions']() as db:
         assert db.scalar(select(func.count()).select_from(Job)) == 0
