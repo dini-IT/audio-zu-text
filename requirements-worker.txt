@@ -2,6 +2,8 @@
 # noScribe's CPU runtime. Install with -c requirements-cpu.txt after CPU wheels.
 # torch 2.11 requires setuptools<82; see the scoped Linux build assessment.
 setuptools==81.0.0
+# Upgrade the filelock bundled by the PyTorch CPU package index.
+filelock==4.3.3
 AdvancedHTMLParser==9.0.2
 appdirs==1.4.4
 customtkinter==5.2.2
