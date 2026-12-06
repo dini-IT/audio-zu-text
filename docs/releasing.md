@@ -8,8 +8,8 @@ Modellgewichte werden nicht als Release-Assets weiterverteilt. Ein Commit auf
 ## Prüfen
 
 1. Version in `VERSION`, [Changelog](../CHANGELOG.md) und Release-Notizen abstimmen.
-2. Alle drei GitHub-Prüfungen am exakten Kandidaten bestehen lassen:
-   `Integration tests`, `Worker CPU build` und `Secret scan`.
+2. Alle fünf GitHub-Prüfungen am exakten Kandidaten bestehen lassen:
+   `Integration tests`, `Worker CPU build`, `Secret scan`, `Code quality` und `Container scan`.
 3. `python3 scripts/check_licenses.py` und `git diff --check` ausführen.
    Drittmaterial und Modellrevisionen in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)
    prüfen; ursprüngliche Lizenztexte und Namensnennungen erhalten.
@@ -33,6 +33,10 @@ Modellgewichte werden nicht als Release-Assets weiterverteilt. Ein Commit auf
 2. Archivdateien mit dem freigegebenen Dateibaum vergleichen und SHA-256-Prüfsummen
    erstellen. Zu den Prüfberichten gehören `application-dependencies.json`,
    `worker-dependencies.json`, die zugehörigen Auditberichte und `ffmpeg-build.txt`.
+   Zusätzlich die drei OS-Stücklisten aus dem CI-Artefakt `container-scan` als
+   einzelne Release-Dateien mit ihren ursprünglichen Namen beilegen
+   (`web.os.cdx.json`, `mcp.os.cdx.json`, `worker.os.cdx.json`) und in die
+   Prüfsummen aufnehmen. Die wöchentliche Prüfung liest diese Dateien.
 3. Einen eindeutigen Versions-Tag am geprüften Commit erstellen. Bestehende
    veröffentlichte Tags nicht nachträglich auf anderen Code verschieben.
 4. GitHub-Release mit Installationsweg, Änderungen, Upgradehinweisen und bekannten
@@ -43,7 +47,8 @@ Modellgewichte werden nicht als Release-Assets weiterverteilt. Ein Commit auf
 
 ## Repository-Schutz
 
-`main` benötigt Pull Requests und die drei erfolgreichen CI-Prüfungen.
+`main` benötigt Pull Requests und die bisherigen drei erfolgreichen CI-Prüfungen. Nach Einführung die beiden
+neuen Statusnamen `Code quality` und `Container scan` als Pflichtprüfungen ergänzen.
 Force-Pushes und Branch-Löschung bleiben gesperrt. Dependabot und vertrauliche
 Sicherheitsmeldungen sollen aktiviert sein. Sicherheitsprobleme gemäss
 [SECURITY.md](../SECURITY.md) behandeln; Produktionsgeheimnisse werden für CI nicht benötigt.

@@ -17,8 +17,21 @@ CI prüft die tatsächlich installierten Python-Pakete gegen die PyPI-Advisories
 ohne diese Pakete für den Scan zu aktualisieren. Fehlende Metadaten, Netzwerkfehler
 und neue nicht freigegebene Funde lassen die Prüfung fehlschlagen. CPU-Wheels
 werden anhand der entsprechenden öffentlichen PyTorch-Version abgeglichen.
-Debian-/FFmpeg-Pakete sind im Inventar erfasst, aber dieser Python-Scan ist kein
-vollständiger Betriebssystem- oder Container-Schwachstellenscan.
+
+## Containerprüfung
+
+Trivy erstellt aus den gebauten Produktionsimages für Web, MCP und Worker je eine
+CycloneDX-Stückliste der Betriebssystempakete. Ein eigener CI-Check gleicht alle drei
+mit einer frisch geladenen Schwachstellendatenbank ab. Kritische Funde sowie hohe
+Funde mit verfügbarer Korrektur blockieren den Check. Die JSON-Berichte enthalten
+auch die übrigen Funde. Eine fehlende oder unlesbare Stückliste, ein unerkanntes
+Debian-Inventar oder eine nicht verfügbare Datenbank lassen den Check fehlschlagen.
+Die befristeten Ausnahmen des Python-Audits gelten ausschliesslich für dieses Audit.
+
+Jeden Montag prüft GitHub die veröffentlichten OS-Stücklisten des jüngsten stabilen
+Releases erneut. Für v0.1.0 existieren noch keine solchen Stücklisten. Hier prüft der
+Workflow einen frischen Build des Release-Tags. Dessen Pakete können vom ursprünglichen
+Build abweichen. Berichte stehen beim jeweiligen Lauf als Artefakte zur Verfügung.
 
 ## Erneute Bewertung für Beta 2
 
