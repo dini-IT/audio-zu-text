@@ -57,7 +57,7 @@ def test_successful_worker_publishes_html_and_text(app, upload, monkeypatch):
     sessions = app.extensions["sessions"]
     job = claim_job(sessions)
     def fake_cli(command, log_path, tick, stop_event, timeout):
-        assert command[3] == "noScribe" and "--no-gui" in command
+        assert command[3] == "app.noscribe_runner" and "--no-gui" in command
         tick()
         Path(command[5]).write_text('<html><head><style>hidden css</style></head><body><p>Hallo &amp; willkommen.</p><p>Zweite Zeile.</p></body></html>')
         Path(log_path).write_text("Transcription completed successfully!")

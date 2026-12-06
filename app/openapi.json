@@ -204,7 +204,7 @@
         "tags": [
           "Aufträge"
         ],
-        "description": "Audio wird lokal gespeichert und zur Verarbeitung eingereiht. Sprache und Sprechererkennung sind optional. Der Webhook meldet sowohl Erfolg als auch Fehler.",
+        "description": "Audio wird lokal gespeichert und zur Verarbeitung eingereiht. Sprache und Sprechererkennung sind optional. Der Webhook meldet Erfolg, Fehler oder bestätigten Abbruch.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -365,6 +365,69 @@
         ],
         "description": "Authentifizierte Version der Spezifikation. Die öffentliche Kopie unter /api/openapi.json ist inhaltlich identisch."
       }
+    },
+    "/jobs/{id}/cancel": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/JobId"
+        }
+      ],
+      "post": {
+        "summary": "Eigene Transkription abbrechen",
+        "operationId": "cancelJob",
+        "tags": [
+          "Aufträge"
+        ],
+        "description": "Wartende Aufträge werden sofort abgebrochen. Bei laufender Verarbeitung bestätigt erst cancelled das Beenden der Prozesse. Wiederholungen sind unschädlich. Die Originalaufnahme bleibt erhalten.",
+        "responses": {
+          "200": {
+            "description": "Auftrag",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/Job"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Abbruch angefordert; Status bis cancelled weiter abfragen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/Job"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Auftrag bereits erfolgreich oder fehlgeschlagen beendet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -419,6 +482,48 @@
       }
     },
     "schemas": {
+      "QueueStatus": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "Position among waiting transcription jobs, excluding running jobs and pending file downloads. Wait ranges estimate time until start, not completion. Null when this job is not queued.",
+        "properties": {
+          "position": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "estimate_state": {
+            "type": "string",
+            "enum": [
+              "estimated",
+              "unknown",
+              "worker_unavailable",
+              "import_pending"
+            ]
+          },
+          "wait_min_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "wait_max_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "wait_label": {
+            "type": "string"
+          }
+        }
+      },
       "Job": {
         "type": "object",
         "required": [
@@ -440,6 +545,8 @@
               "queued",
               "importing",
               "running",
+              "cancelling",
+              "cancelled",
               "completed",
               "failed"
             ]
@@ -458,6 +565,9 @@
           },
           "duration_seconds": {
             "type": "number"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/QueueStatus"
           },
           "created_at": {
             "type": "string",
@@ -598,7 +708,8 @@
             "type": "string",
             "enum": [
               "transcription.completed",
-              "transcription.failed"
+              "transcription.failed",
+              "transcription.cancelled"
             ]
           },
           "created_at": {
@@ -623,7 +734,8 @@
                 "type": "string",
                 "enum": [
                   "completed",
-                  "failed"
+                  "failed",
+                  "cancelled"
                 ]
               },
               "attempt": {
@@ -679,7 +791,7 @@
       "post": {
         "operationId": "receiveTranscriptionEvent",
         "summary": "Transkription abgeschlossen oder fehlgeschlagen",
-        "description": "Ausgehender POST an deine `webhook_url`. Diesen Endpunkt implementiert der Empfänger.\n\nDie Anwendung sendet ein JSON-Ereignis vom Typ `transcription.completed` oder `transcription.failed` an die beim Upload angegebene HTTPS-URL. Der JSON-Body enthält die Ereignis-ID, den Zeitpunkt und den Auftrag mit Status und Download-Adresse. Das vollständige Schema steht unter «Webhooks».\n\nOhne eigenen `webhook_secret` wird ein Schlüssel erzeugt. `webhook_signing_secret` wird nur in der Upload-Antwort ausgegeben und muss beim Empfänger sicher gespeichert werden. Der Bearer-Token wird nie mitgesendet.\n\n- `X-Audio-Event-Id`: Ereignis-UUID (auch als `id` im signierten JSON-Body).\n- `X-Audio-Timestamp`: Unix-Zeitstempel in Sekunden.\n- `X-Audio-Signature`: `sha256=` gefolgt vom hexadezimalen HMAC-SHA256 über `timestamp + \".\" + unveränderte UTF-8-Body-Bytes`, mit dem Webhook-Schlüssel als UTF-8-Bytes.\n\nDie Signatur vor dem Parsen mit einem Vergleich in konstanter Zeit prüfen. Nur Zeitstempel innerhalb von z. B. fünf Minuten akzeptieren und die signierte Ereignis-ID zur Erkennung mehrfach zugestellter Nachrichten verwenden. Das Ereignis mit HTTP 2xx bestätigen; die Verarbeitung kann danach asynchron erfolgen.\n\nEs gibt bis zu sechs Zustellversuche, mit Abständen von 30 Sekunden, 2 Minuten, 10 Minuten, 30 Minuten und 2 Stunden. Wiederholungen behalten dieselbe Ereignis-ID und denselben Body, erhalten aber einen neuen Signatur-Zeitstempel. Weiterleitungen werden nicht verfolgt. Private Zieladressen benötigen eine Freigabe durch den Betreiber. `job.webhook` zeigt den Zustellstatus; eine fehlgeschlagene Zustellung ändert den Transkriptionsstatus nicht.",
+        "description": "Ausgehender POST an deine `webhook_url`. Diesen Endpunkt implementiert der Empfänger.\n\nDie Anwendung sendet ein JSON-Ereignis vom Typ `transcription.completed`, `transcription.failed` oder `transcription.cancelled` an die beim Upload angegebene HTTPS-URL. Der JSON-Body enthält die Ereignis-ID, den Zeitpunkt und den Auftrag mit Status und Download-Adresse. Das vollständige Schema steht unter «Webhooks».\n\nOhne eigenen `webhook_secret` wird ein Schlüssel erzeugt. `webhook_signing_secret` wird nur in der Upload-Antwort ausgegeben und muss beim Empfänger sicher gespeichert werden. Der Bearer-Token wird nie mitgesendet.\n\n- `X-Audio-Event-Id`: Ereignis-UUID (auch als `id` im signierten JSON-Body).\n- `X-Audio-Timestamp`: Unix-Zeitstempel in Sekunden.\n- `X-Audio-Signature`: `sha256=` gefolgt vom hexadezimalen HMAC-SHA256 über `timestamp + \".\" + unveränderte UTF-8-Body-Bytes`, mit dem Webhook-Schlüssel als UTF-8-Bytes.\n\nDie Signatur vor dem Parsen mit einem Vergleich in konstanter Zeit prüfen. Nur Zeitstempel innerhalb von z. B. fünf Minuten akzeptieren und die signierte Ereignis-ID zur Erkennung mehrfach zugestellter Nachrichten verwenden. Das Ereignis mit HTTP 2xx bestätigen; die Verarbeitung kann danach asynchron erfolgen.\n\nEs gibt bis zu sechs Zustellversuche, mit Abständen von 30 Sekunden, 2 Minuten, 10 Minuten, 30 Minuten und 2 Stunden. Wiederholungen behalten dieselbe Ereignis-ID und denselben Body, erhalten aber einen neuen Signatur-Zeitstempel. Weiterleitungen werden nicht verfolgt. Private Zieladressen benötigen eine Freigabe durch den Betreiber. `job.webhook` zeigt den Zustellstatus; eine fehlgeschlagene Zustellung ändert den Transkriptionsstatus nicht.",
         "security": [],
         "parameters": [
           {

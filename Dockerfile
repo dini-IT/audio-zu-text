@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-FROM python:3.12-slim-bookworm AS source
+FROM python:3.14.10-slim-trixie AS source
 WORKDIR /source
 COPY . .
 RUN python scripts/build_source_archive.py --output /source.tar.gz
 
-FROM python:3.12-slim-bookworm AS base
+FROM python:3.14.10-slim-trixie AS base
 LABEL org.opencontainers.image.source="https://github.com/dini-IT/audio-zu-text" \
     org.opencontainers.image.licenses="AGPL-3.0-only"
 COPY LICENSE LICENSING.md THIRD_PARTY_NOTICES.md /usr/share/doc/audio-zu-text/
@@ -40,7 +40,7 @@ CMD ["python", "-m", "pytest", "-q"]
 
 FROM base AS worker
 USER root
-ARG NOSCRIBE_COMMIT=ba3173e67fe472859d8f60e8f32eae09f829e1af
+ARG NOSCRIBE_COMMIT=03d4d181b00bb1a6e1a1c3a1cf9e6ee082c32836
 ENV PYTHONPATH=/opt/noscribe XDG_CONFIG_HOME=/models/config XDG_CACHE_HOME=/models/cache \
     HF_HOME=/models/huggingface HF_HUB_DISABLE_TELEMETRY=1 PYANNOTE_METRICS_ENABLED=0 \
     MPLBACKEND=Agg OMP_NUM_THREADS=4
