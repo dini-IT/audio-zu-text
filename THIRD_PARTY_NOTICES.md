@@ -24,7 +24,7 @@ separat massgebend. Das Repository enthält keine Modellgewichte.
 
 | Bestandteil | Fixierter Stand | Lizenz / erhaltene Hinweise |
 |---|---|---|
-| noScribe | `ba3173e67fe472859d8f60e8f32eae09f829e1af` | GPL-3.0-or-later laut `noScribe/main.py`; `LICENSE.txt` im Upstream-Archiv bleibt im Worker erhalten. |
+| noScribe 0.8 | `03d4d181b00bb1a6e1a1c3a1cf9e6ee082c32836` | GPL-3.0-or-later laut `noScribe/main.py`; `LICENSE.txt` im Upstream-Archiv bleibt im Worker erhalten. |
 | Dropbox Dash large-v3-turbo | `0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf` | MIT laut Modellkarte; Basisgewichte von OpenAI/Whisper. |
 | SYSTRAN small | `536b0662742c02347bc0e980a01041f333bce120` | MIT laut Modellkarte; Basisgewichte von OpenAI/Whisper. |
 | pyannote Community-1, Segmentation/PLDA | Aus dem oben fixierten noScribe-Archiv | CC BY 4.0 laut mitgelieferter Modellkarte. Urheber und Quellen in `app/model_licenses/README.md`. |

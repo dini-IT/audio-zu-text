@@ -17,7 +17,7 @@ from .import_audio import import_audio
 from .m365_auth import M365Error
 from .models import Job, Transcript, Worker, utcnow
 from .noscribe import TranscriptionError, command_for, run_process, transcript_text
-from .queue import claim_job, recover_stale_jobs
+from .queue import claim_job, finish_cancellation, recover_stale_jobs
 from .storage import job_dir
 from .webhooks import enqueue_webhook
 
@@ -72,6 +72,10 @@ def process_job(settings, sessions, job, tick, stop_event):
             current.finished_at, current.lease_token = utcnow(), None
             enqueue_webhook(session, current)
     except Exception as exc:
+        # run_process has already terminated and reaped its process group here.
+        if finish_cancellation(sessions, job.id, job.lease_token):
+            logger.info("Transkription abgebrochen: %s", job.id)
+            return
         logger.exception("Transkription fehlgeschlagen: %s", job.id)
         message = str(exc) if isinstance(exc, (TranscriptionError, M365Error)) else "Bei der Verarbeitung ist ein Fehler aufgetreten. Bitte prüfe das Protokoll."
         with (attempt / "processing.log").open("a", encoding="utf-8") as log:
@@ -82,6 +86,10 @@ def process_job(settings, sessions, job, tick, stop_event):
                             finished_at=utcnow(), lease_token=None).returning(Job))
             if failed:
                 enqueue_webhook(session, failed)
+    finally:
+        # Handles cancellation racing with a successful child exit, before the
+        # final row lock. Partial output is never published after a request.
+        finish_cancellation(sessions, job.id, job.lease_token)
 
 
 def main():

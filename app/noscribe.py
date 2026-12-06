@@ -13,10 +13,10 @@ class TranscriptionError(Exception):
 
 
 def command_for(job, original, output):
-    return [sys.executable, "-u", "-m", "noScribe", str(original), str(output),
+    return [sys.executable, "-u", "-m", "app.noscribe_runner", str(original), str(output),
             "--no-gui", "--language", job.language, "--model", job.model,
             "--speaker-detection", job.speakers, "--timestamps", "--pause", "none",
-            "--no-disfluencies", "--no-overlapping"]
+            "--no-disfluencies", "--no-overlapping", "--progress-token", str(job.lease_token)]
 
 
 def run_process(command, log_path, tick, stop_event, timeout):

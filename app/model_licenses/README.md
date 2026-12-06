@@ -28,7 +28,7 @@ Model cards, provenance and citations:
 - https://huggingface.co/Systran/faster-whisper-small
 - https://huggingface.co/pyannote/speaker-diarization-community-1
 - https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM
-- https://github.com/kaixxx/noScribe/tree/ba3173e67fe472859d8f60e8f32eae09f829e1af/pyannote
+- https://github.com/kaixxx/noScribe/tree/03d4d181b00bb1a6e1a1c3a1cf9e6ee082c32836/pyannote
 
 The project AGPL does not replace these model licenses. User recordings and
 transcripts are not licensed under any of these licenses by using the application.
