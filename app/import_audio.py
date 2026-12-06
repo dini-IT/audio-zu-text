@@ -7,6 +7,7 @@ from sqlalchemy import select
 from .graph import GraphClient, audio_metadata
 from .m365_auth import M365Error, access_token
 from .models import Job, utcnow
+from .noscribe import TranscriptionError
 from .storage import probe_audio
 
 
@@ -37,14 +38,19 @@ def import_audio(settings, sessions, job, original, attempt, heartbeat, stop_eve
             duration = probe_audio(part)
         except ValueError as exc:
             raise M365Error(str(exc)) from None
-        with sessions.begin() as db:
-            current = db.scalar(select(Job).where(Job.id == job.id).with_for_update())
-            if current.lease_token != job.lease_token or current.status != 'importing':
-                raise M365Error('Dieser Auftrag wurde bereits von einem anderen Worker übernommen.')
-            os.replace(part, original)
-            current.audio_sha256 = digest
-            current.imported_at = utcnow()
-            current.duration_seconds, current.size_bytes = duration, size
-            current.status = 'running'
+        publish_audio(sessions, job, part, original, digest=digest, duration=duration, size=size)
     finally:
         part.unlink(missing_ok=True)
+
+
+def publish_audio(sessions, job, part, original, *, digest, duration, size, filename=None):
+    with sessions.begin() as db:
+        current = db.scalar(select(Job).where(Job.id == job.id).with_for_update())
+        if current is None or current.status != "importing" or current.lease_token != job.lease_token:
+            raise TranscriptionError("Der Importauftrag ist nicht mehr aktiv.")
+        os.replace(part, original)
+        if filename:
+            current.filename = filename
+        current.audio_sha256, current.imported_at = digest, utcnow()
+        current.duration_seconds, current.size_bytes = duration, size
+        current.status = "running"

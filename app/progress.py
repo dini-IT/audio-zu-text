@@ -14,6 +14,9 @@ SNAPSHOT_LIMIT = 400_000
 STAGES = {
     "queued": "In Warteschlange",
     "importing": "Datei wird importiert",
+    "recording": "Livestream wird aufgenommen",
+    "live_transcribing": "Livestream wird transkribiert",
+    "preview_interrupted": "Live-Vorschau unterbrochen · Aufnahme läuft",
     "preparing": "Audio wird vorbereitet",
     "speakers": "Sprecher werden erkannt",
     "transcribing": "Transkription läuft",
@@ -73,7 +76,8 @@ def job_progress(settings, job, *, include_text=False):
                   updated_at=None)
     if include_text:
         result.update(text="", truncated=False)
-    if job.status != "running" or not job.lease_token:
+    youtube_import = job.status == "importing" and job.source in {"youtube", "youtube_live"}
+    if (job.status != "running" and not youtube_import) or not job.lease_token:
         return result
     path = job_dir(settings, job.id) / "attempts" / str(job.attempts) / "progress.json"
     try:
@@ -84,11 +88,14 @@ def job_progress(settings, job, *, include_text=False):
         snapshot = json.loads(raw)
         if (not isinstance(snapshot, dict) or snapshot.get("version") != 1
                 or snapshot.get("lease_token") != str(job.lease_token)
-                or snapshot.get("stage") not in {"preparing", "speakers", "transcribing", "finalizing"}
-                or type(snapshot.get("percent")) is not int
-                or not 0 <= snapshot["percent"] <= 99
                 or not isinstance(snapshot.get("text"), str)
                 or len(snapshot["text"]) > PREVIEW_LIMIT):
+            return result
+        phase, percent = snapshot.get("stage"), snapshot.get("percent")
+        if youtube_import:
+            if phase not in {"recording", "live_transcribing", "preview_interrupted"} or "percent" not in snapshot or percent is not None:
+                return result
+        elif phase not in {"preparing", "speakers", "transcribing", "finalizing"} or type(percent) is not int or not 0 <= percent <= 99:
             return result
         result.update(stage=snapshot["stage"], label=STAGES[snapshot["stage"]],
                       percent=snapshot["percent"], updated_at=snapshot.get("updated_at"))

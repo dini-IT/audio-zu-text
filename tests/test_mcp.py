@@ -100,7 +100,7 @@ def test_real_http_sdk_tools_schema_owner_and_transcript(app):
             async with httpx2.AsyncClient(headers={'Authorization': 'Bearer ' + raw}) as http:
                 async with Client(streamable_http_client(settings.base_url + '/mcp', http_client=http)) as client:
                     tools = {tool.name: tool for tool in (await client.list_tools()).tools}
-                    assert set(tools) == {'get_current_user', 'transcribe_audio', 'prepare_audio_upload', 'get_transcription_status', 'list_transcriptions', 'get_transcript', 'cancel_transcription'}
+                    assert set(tools) == {'get_current_user', 'transcribe_audio', 'transcribe_youtube', 'prepare_audio_upload', 'get_transcription_status', 'list_transcriptions', 'get_transcript', 'cancel_transcription'}
                     start = tools['transcribe_audio']
                     assert start.meta['openai/fileParams'] == ['file']
                     assert start.annotations.idempotent_hint and not start.annotations.read_only_hint
@@ -119,6 +119,14 @@ def test_real_http_sdk_tools_schema_owner_and_transcript(app):
                         content += data['text']
                         offset = data['next_offset']
                     assert content == 'Ä🙂漢字' * 7000
+                    arguments = {'url': 'https://youtu.be/AbCdEf_1234', 'mode': 'live_preview',
+                                 'model': 'small', 'idempotency_key': 'youtube-test'}
+                    created = await client.call_tool('transcribe_youtube', arguments)
+                    assert not created.is_error
+                    queued = created.structured_content['job']
+                    assert queued['status'] == 'queued' and queued['model'] == 'small'
+                    again = await client.call_tool('transcribe_youtube', arguments)
+                    assert again.structured_content['job']['id'] == queued['id']
                     missing = await client.call_tool('get_transcription_status', {'job_id': str(uuid.uuid4())})
                     assert missing.is_error and 'not_found' in missing.content[0].text
         asyncio.run(exercise())

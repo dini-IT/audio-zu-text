@@ -24,7 +24,7 @@ openssl version
 ## 2. Audio-zu-Text starten
 
 ```sh
-git clone --branch v0.1.1 https://github.com/dini-IT/audio-zu-text.git
+git clone --branch v0.2.0 https://github.com/dini-IT/audio-zu-text.git
 cd audio-zu-text
 ./start.sh
 ```
@@ -113,6 +113,33 @@ Transkript enthält weiterhin den vollständigen Text. Ein fehlgeschlagener Vers
 wird nicht als fertiges Transkript veröffentlicht; ein erneuter Versuch startet
 mit einer leeren Vorschau.
 
+### Eine Predigt per YouTube-Link transkribieren
+
+In der Transkriptionsansicht oben den Reiter **YouTube** wählen und den Link zu einem einzelnen
+Video oder Livestream einfügen. Sprache und Sprechererkennung wählen und
+**Transkribieren** anklicken. Videos und archivierte Livestreams werden in voller
+Länge übernommen, auch bei einem Link mit Zeitmarke.
+
+Bei einer laufenden Übertragung stehen zwei Möglichkeiten zur Wahl:
+
+- **Nach Streamende transkribieren** zeichnet bis zum Ende auf und erstellt dann das Transkript.
+- **Während des Streams mitlesen** zeigt während der Aufnahme vorläufigen Text in Abschnitten von etwa 20 Sekunden, zuzüglich Rechenzeit. Nach dem Ende erstellt noScribe das vollständige Transkript der Aufnahme mit den gewählten Sprecheroptionen.
+
+Die Live-Aufnahme beginnt, wenn ein Worker den Auftrag übernimmt. Wer auch den
+Anfang eines bereits laufenden Gottesdienstes braucht, kann nach seiner
+Veröffentlichung den Mitschnitt als Video einreichen. Einen geplanten Stream
+erst nach Sendebeginn einreichen. Das Schliessen des Browsers unterbricht die
+Aufnahme nicht. Ein Abbruch während der Aufnahme verwirft die unvollständige Tonspur.
+
+Der Worker braucht Internetzugriff auf YouTube und dessen Medienserver. Der Link
+muss dort ohne Anmeldung abspielbar sein. Die gespeicherte WAV-Tonspur benötigt
+rund 110 MiB pro Stunde. Beim voreingestellten Limit von 500 MiB passen rund
+4 Stunden und 33 Minuten in eine Aufnahme. Für längere Gottesdienste
+`MAX_UPLOAD_MB` und `JOB_TIMEOUT_SECONDS` passend setzen. Auch für YouTube gilt
+die Obergrenze von 24 Stunden. Der Worker lädt die Medien per HTTPS von YouTubes
+Medienservern. Der XML- und netzwerkfreie Decoder erhält nur die Mediendaten
+über eine Pipe. noScribe erhält die daraus erzeugten PCM-Samples.
+
 ## 6. Die Installation anpassen
 
 Im [README](../README.md#konfiguration) stehen sämtliche Betreiberoptionen,
@@ -143,4 +170,4 @@ Vor einem breiteren Einsatz eine Sicherung samt Wiederherstellung prüfen.
 | `.env`-Änderung wird nicht übernommen | `docker compose up -d` ausführen; `restart` allein reicht nicht |
 
 Nur Protokolle ohne Tokens, Schlüssel, Aufnahmen oder Transkriptinhalte weitergeben.
-Die [Release-Notizen](release-0.1.1.md) beschreiben die geprüften Funktionen und die bekannten Grenzen.
+Die [Release-Notizen](release-0.2.0.md) beschreiben die geprüften Funktionen und die bekannten Grenzen.

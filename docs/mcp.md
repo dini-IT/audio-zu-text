@@ -25,6 +25,7 @@ markiert. Nach einem fehlgeschlagenen Dateiimport ist eine neue Dateireferenz n�
 | `get_current_user` | keine | Angemeldetes Konto |
 | `prepare_audio_upload` | Dateiname, Bytezahl, SHA-256, Idempotenzschl체ssel; optional Sprache/Sprecher/Modell | Zehn Minuten g체ltige, datei- und modellgebundene Upload-Freigabe |
 | `transcribe_audio` | `file`, `idempotency_key`, optional `language`, `speakers`, `model` | Auftrag mit ID, Status und gew채hltem Modell |
+| `transcribe_youtube` | YouTube-Link, `idempotency_key`, optional `mode`, `language`, `speakers`, `model` | Eigener Auftrag und Link zur Vorschau. Bei laufendem Stream wahlweise nach Streamende transkribieren (`after_stream`, Standard) oder w채hrenddessen mitlesen (`live_preview`). |
 | `get_transcription_status` | `job_id` | Status, Warteschlangenposition, grobe Wartezeit und gegebenenfalls Fehler |
 | `list_transcriptions` | optional `page` | Eigene Auftr채ge, 20 je Seite |
 | `get_transcript` | `job_id`, optional `offset`, `limit` | Textabschnitt und `next_offset` |

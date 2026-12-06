@@ -12,6 +12,12 @@ const loginRequired = response => {
 };
 
 if ($("#dashboard")) {
+  // Keep links to the former inline YouTube form working after the move.
+  function followYouTubeBookmark() {
+    if (window.location.hash === "#youtube-url") window.location.replace($("#youtube-tab").href + "#youtube-url");
+  }
+  followYouTubeBookmark();
+  window.addEventListener("hashchange", followYouTubeBookmark);
   let currentPage = 1;
   let pages = 1;
   let timer;
@@ -38,6 +44,7 @@ if ($("#dashboard")) {
         const info = element("div", "job-info");
         info.append(element("span", "job-name", job.filename), element("div", "job-meta", `${date(job.created_at)} · ${job.duration_seconds ? duration(job.duration_seconds) + " Min." : "Dauer nach Import"} · ${job.language} · ${job.source_label}`));
         let statusLabel = job.status === "running" && Number.isInteger(job.progress?.percent) ? `${job.status_label} · ${job.progress.percent} %` : job.status_label;
+        if (["recording", "live_transcribing", "preview_interrupted"].includes(job.progress?.stage)) statusLabel = job.progress.label;
         if (job.queue) {
           if (Number.isInteger(job.queue.position)) statusLabel += ` · Position ${job.queue.position}`;
           info.append(element("div", "job-queue", job.queue.wait_label));
@@ -124,14 +131,16 @@ if (detail && ["queued", "importing", "running", "cancelling"].includes(detail.d
         if ($("#queue-position").textContent !== position) $("#queue-position").textContent = position;
         if ($("#queue-wait").textContent !== queue.wait_label) $("#queue-wait").textContent = queue.wait_label;
       }
-      $("#processing-note").textContent = data.job.status === "cancelling" ? "Die Verarbeitung wird beendet. Die Aufnahme bleibt gespeichert." : `${queue ? "Position unter den wartenden Aufträgen · Zeitangabe geschätzt." : "Geschätzter Gesamtfortschritt."} Du kannst diese Seite schliessen.`;
       const progress = data.job.progress;
+      const liveCapture = ["recording", "live_transcribing", "preview_interrupted"].includes(progress?.stage);
+      $("#processing-note").textContent = liveCapture ? "Die Aufnahme läuft bis zum Streamende. Du kannst diese Seite schliessen." : data.job.status === "cancelling" ? "Die Verarbeitung wird beendet." : `${queue ? "Position unter den wartenden Aufträgen · Zeitangabe geschätzt." : "Geschätzter Gesamtfortschritt."} Du kannst diese Seite schliessen.`;
       if (progress) {
         if ($("#processing-title").textContent !== progress.label) $("#processing-title").textContent = progress.label;
         const percent = Number.isInteger(progress.percent) ? progress.percent : null;
         if (percent === null) $("#transcription-progress").removeAttribute("value");
         else $("#transcription-progress").value = percent;
-        $("#processing-percent").textContent = percent === null ? "Ausstehend" : `${percent} %`;
+        $("#processing-percent").textContent = percent === null ? (liveCapture ? "Live" : "Ausstehend") : `${percent} %`;
+        $("#live-transcript-empty").textContent = ["recording", "preview_interrupted"].includes(progress.stage) ? "Die Transkription beginnt nach dem Streamende." : "Hier erscheint der Text, sobald die ersten Wörter erkannt sind.";
         if (preview.textContent !== progress.text) {
           preview.textContent = progress.text;
           $("#live-transcript-empty").hidden = Boolean(progress.text);

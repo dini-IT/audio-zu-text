@@ -20,13 +20,18 @@ SAMPLE_RATE = 16000
 MAX_PCM_BYTES = 24 * 3600 * SAMPLE_RATE * 2
 
 
+def media_command(program, arguments, *, timeout, streaming=False):
+    protocol = "pipe" if streaming else "fd"
+    formats = "aac,amr,flac,matroska,mov,mp3,ogg,wav" + (",mpegts" if streaming else "")
+    return ["/usr/bin/prlimit", "--as=1073741824", f"--cpu={timeout}",
+            f"--fsize={MAX_PCM_BYTES + 44}", "--", str(MEDIA_READER / program),
+            "-v", "error", "-max_alloc", "67108864", "-format_whitelist", formats,
+            "-protocol_whitelist", protocol, "-i", "pipe:0" if streaming else "fd:", *arguments]
+
+
 def read_media(program, path, arguments, *, output, timeout):
-    # fd: permits seeking in an uploaded MP4 without giving the demuxer a path.
-    # The child inherits only the input, the output and an empty error sink.
-    command = ["/usr/bin/prlimit", "--as=1073741824", f"--cpu={timeout}",
-               f"--fsize={MAX_PCM_BYTES + 44}", "--", str(MEDIA_READER / program),
-               "-v", "error", "-max_alloc", "67108864", "-protocol_whitelist", "fd",
-               "-i", "fd:", *arguments]
+    # A seekable inherited descriptor keeps the original path out of the demuxer.
+    command = media_command(program, arguments, timeout=timeout)
     try:
         with path.open("rb") as source:
             return subprocess.run(command, stdin=source, stdout=output, stderr=subprocess.DEVNULL,

@@ -5,6 +5,7 @@ from datetime import timedelta
 from sqlalchemy import case, select, update
 
 from .models import Job, utcnow
+from .youtube import SOURCES as YOUTUBE_SOURCES
 from .webhooks import enqueue_webhook
 
 
@@ -15,7 +16,7 @@ def claim_job(sessions):
                              .with_for_update(skip_locked=True).limit(1))
         if job is None:
             return None
-        job.status = "importing" if job.connection_id and not job.imported_at else "running"
+        job.status = "importing" if (job.connection_id or job.source in YOUTUBE_SOURCES.values()) and not job.imported_at else "running"
         job.started_at = job.heartbeat_at = utcnow()
         job.finished_at, job.error = None, None
         job.lease_token = uuid.uuid4()
@@ -33,6 +34,8 @@ def recover_stale_jobs(sessions, lease_seconds):
                  error=case((Job.status == "cancelling", "Der Abbruch konnte nicht bestätigt werden. Bitte den Worker prüfen."),
                      (Job.remote_url_ciphertext.is_not(None),
                      "Die Dateiübernahme wurde unterbrochen. Bitte eine frische Dateireferenz übergeben."),
+                     (Job.source.in_(tuple(YOUTUBE_SOURCES.values())) & Job.imported_at.is_(None),
+                      "Der YouTube-Import wurde unterbrochen. Du kannst den Link erneut starten."),
                      else_="Die Verarbeitung wurde unterbrochen. Deine Aufnahme ist gespeichert; du kannst sie erneut starten.")).returning(Job)).all()
         for job in jobs:
             enqueue_webhook(session, job)

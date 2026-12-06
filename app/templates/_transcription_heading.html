@@ -1,0 +1,8 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+<header class="page-heading transcription-heading" id="upload">
+  <h1>Transkription</h1>
+  <nav class="transcription-tabs" aria-label="Transkriptionsansichten">
+    <a href="{{ url_for('index') }}"{% if request.endpoint == 'index' %} aria-current="page"{% endif %}>Meine Aufnahmen</a>
+    <a id="youtube-tab" href="{{ url_for('youtube') }}"{% if request.endpoint == 'youtube' %} aria-current="page"{% endif %}>YouTube</a>
+  </nav>
+</header>
