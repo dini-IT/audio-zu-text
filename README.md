@@ -4,8 +4,8 @@
 Selbst gehostete Transkription mit **noScribe**, Microsoft-Entra-Anmeldung,
 Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server verarbeitet.
 
-**Version 0.1.1** aktualisiert Abhängigkeiten von Webanwendung und Worker.
-[Release-Notizen und Upgrade](docs/release-0.1.1.md)
+**Version 0.2.0** transkribiert YouTube-Videos und laufende Livestreams per Link.
+[Release-Notizen und Upgrade](docs/release-0.2.0.md)
 
 ## Funktionen
 
@@ -45,10 +45,10 @@ verfügbaren nativen Audio-Pakete.
 Beta 1 verwendet noch Bookworm; vor dem Wechsel bestehender Installationen
 die [Trixie-Upgrade-Anleitung](docs/upgrading-trixie.md) beachten.
 
-1. Version 0.1.1 klonen und starten.
+1. Version 0.2.0 klonen und starten.
 
    ```sh
-   git clone --branch v0.1.1 https://github.com/dini-IT/audio-zu-text.git
+   git clone --branch v0.2.0 https://github.com/dini-IT/audio-zu-text.git
    cd audio-zu-text
    ./start.sh
    ```

@@ -1,11 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
-## In Entwicklung
+## 0.2.0 – 6. Dezember 2026
 
 - Videos und archivierte Livestreams über einen YouTube-Link in der Weboberfläche oder über MCP transkribieren.
 - Bei laufenden Streams zwischen Aufzeichnung mit anschliessender Transkription und einer Live-Vorschau wählen.
 - YouTube-Medien, einschliesslich HLS-Segmenten, durchlaufen den eingeschränkten Medienleser aus v0.1.1.
+- Der Worker erkennt das natürliche Ende eines Livestreams auch anhand des letzten bestätigten Segments im YouTube-Audioarchiv. [Release-Notizen und Upgrade](docs/release-0.2.0.md)
 
 ## 0.1.1 – 6. Dezember 2026
 
