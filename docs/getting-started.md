@@ -113,6 +113,30 @@ Transkript enthält weiterhin den vollständigen Text. Ein fehlgeschlagener Vers
 wird nicht als fertiges Transkript veröffentlicht; ein erneuter Versuch startet
 mit einer leeren Vorschau.
 
+### Eine Predigt per YouTube-Link transkribieren
+
+Unter **Meine Aufnahmen → YouTube-Link verwenden** den Link zu einem einzelnen
+Video oder Livestream einfügen. Sprache und Sprechererkennung wählen und
+**Transkribieren** anklicken. Videos und archivierte Livestreams werden in voller
+Länge übernommen, auch bei einem Link mit Zeitmarke.
+
+Bei einer laufenden Übertragung stehen zwei Möglichkeiten zur Wahl:
+
+- **Nach Streamende transkribieren** zeichnet bis zum Ende auf und erstellt dann das Transkript.
+- **Während des Streams mitlesen** zeigt während der Aufnahme vorläufigen Text in Abschnitten von etwa 20 Sekunden, zuzüglich Rechenzeit. Nach dem Ende erstellt noScribe das vollständige Transkript der Aufnahme mit den gewählten Sprecheroptionen.
+
+Die Live-Aufnahme beginnt, wenn ein Worker den Auftrag übernimmt. Wer auch den
+Anfang eines bereits laufenden Gottesdienstes braucht, kann nach seiner
+Veröffentlichung den Mitschnitt als Video einreichen. Einen geplanten Stream
+erst nach Sendebeginn einreichen. Das Schliessen des Browsers unterbricht die
+Aufnahme nicht. Ein Abbruch während der Aufnahme verwirft die unvollständige Tonspur.
+
+Der Worker braucht Internetzugriff auf YouTube und dessen Medienserver. Der Link
+muss dort ohne Anmeldung abspielbar sein. Die gespeicherte WAV-Tonspur benötigt
+rund 110 MiB pro Stunde. Beim voreingestellten Limit von 500 MiB passen rund
+4 Stunden und 33 Minuten in eine Aufnahme. Für längere Gottesdienste
+`MAX_UPLOAD_MB` und `JOB_TIMEOUT_SECONDS` passend setzen.
+
 ## 6. Die Installation anpassen
 
 Im [README](../README.md#konfiguration) stehen sämtliche Betreiberoptionen,

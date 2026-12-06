@@ -86,6 +86,9 @@ code { font-size: .9em; overflow-wrap: anywhere; }
 .dropzone strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 #file-description { margin-top: 2px; color: var(--muted); font-size: 13px; }
 .dropzone small { margin-top: 9px; font-size: 11px; color: var(--muted); }
+.youtube-import { margin-top: 20px; }
+.youtube-import summary { width: fit-content; cursor: pointer; }
+.youtube-import form > .field { margin-top: 16px; }
 .form-bottom { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 16px; margin-top: 20px; }
 .field { min-width: 0; }
 .field label, .cloud-search label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 550; color: var(--brand); }

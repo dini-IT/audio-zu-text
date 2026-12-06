@@ -1,6 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## In Entwicklung
+
+- Videos und archivierte Livestreams über einen YouTube-Link in der Weboberfläche oder über MCP transkribieren.
+- Bei laufenden Streams zwischen Aufzeichnung mit anschliessender Transkription und einer Live-Vorschau wählen.
+
 ## 0.1.0 – 5. Dezember 2026
 
 Erster stabiler Quellcode-Release mit dem Funktionsstand von Beta 3 und

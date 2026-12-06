@@ -14,6 +14,8 @@ from sqlalchemy.orm import sessionmaker
 
 from .config import Settings
 from .import_audio import import_audio
+from .youtube import SOURCES as YOUTUBE_SOURCES
+from .youtube_import import import_youtube
 from .m365_auth import M365Error
 from .models import Job, Transcript, Worker, utcnow
 from .noscribe import TranscriptionError, command_for, run_process, transcript_text
@@ -40,7 +42,10 @@ def process_job(settings, sessions, job, tick, stop_event):
 
     try:
         original = directory / ("original" + job.extension)
-        import_audio(settings, sessions, job, original, attempt, heartbeat, stop_event)
+        if job.source in YOUTUBE_SOURCES.values() and not job.imported_at:
+            import_youtube(settings, sessions, job, original, attempt, heartbeat, stop_event)
+        else:
+            import_audio(settings, sessions, job, original, attempt, heartbeat, stop_event)
         command = command_for(job, original, output)
         code = run_process(command, attempt / "processing.log", heartbeat, stop_event, settings.job_timeout)
         # Upstream's outer __main__ exception handler can exit with code zero.

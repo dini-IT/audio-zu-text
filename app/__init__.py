@@ -23,6 +23,7 @@ from .api import bp as api_blueprint
 from .api_tokens import bp as api_keys_blueprint
 from .api_docs import bp as api_docs_blueprint
 from .services import JobService, ServiceError
+from .youtube import create_youtube_job
 from .mcp_settings import bp as mcp_settings_blueprint
 from .local_uploads import bp as local_uploads_blueprint
 from .source import bp as source_blueprint
@@ -81,7 +82,7 @@ def create_app(settings=None):
             "attempts": job.attempts, "url": url_for("detail", job_id=job.id),
             "progress": job_progress(settings, job, include_text=include_preview),
             "queue": queue,
-            "source": job.source, "source_label": {"local": "Upload", "onedrive": "OneDrive", "sharepoint": "SharePoint", "mcp": "KI-Upload"}.get(job.source, job.source),
+            "source": job.source, "source_label": {"local": "Upload", "onedrive": "OneDrive", "sharepoint": "SharePoint", "mcp": "KI-Upload", "youtube": "YouTube", "youtube_live": "YouTube"}.get(job.source, job.source),
         }
 
     def load_job(job_id):
@@ -173,6 +174,13 @@ def create_app(settings=None):
                           request.form.get("language", "auto"), request.form.get("speakers", "none"))
         if request.accept_mimetypes.best == "application/json":
             return jsonify(url=url_for("detail", job_id=job.id)), 201
+        return redirect(url_for("detail", job_id=job.id), code=303)
+
+    @app.post("/jobs/youtube")
+    def submit_youtube():
+        service = JobService(settings, sessions, current_user().id)
+        job = create_youtube_job(service, request.form.get("url"), request.form.get("mode", "after_stream"),
+                                 request.form.get("language", "auto"), request.form.get("speakers", "none"))
         return redirect(url_for("detail", job_id=job.id), code=303)
 
     @app.get("/jobs/<uuid:job_id>")

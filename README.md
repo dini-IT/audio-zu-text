@@ -17,7 +17,7 @@ Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server ver
 - Neutraler Auftritt; eigener Name, Untertitel, Logo und Farben konfigurierbar.
 - TXT- und HTML-Export, Sprachauswahl und optionale Sprechererkennung.
 - Persönliche Benutzerbereiche mit den Rollen `Audio.User` und `Audio.Admin`.
-- Optionaler Import aus OneDrive und SharePoint.
+- Import aus OneDrive, SharePoint und per YouTube-Link. Bei einem laufenden Stream ist die Live-Vorschau wählbar.
 - REST-API mit persönlichen Tokens und signierten Webhooks.
 - MCP-Werkzeuge für authentifizierte KI-Clients, inklusive lokaler Dateiübertragung.
 
@@ -99,10 +99,10 @@ Zertifikatsvertrauen sowie Entra-Callbacks ebenfalls anpassen.
 | `BIND_ADDRESS` | `127.0.0.1` | Veröffentlichte Host-Schnittstelle; für einen Server dessen passende IP setzen |
 | `CADDY_CONFIG` | `./caddy/Caddyfile` | Lokales TLS; `./caddy/Caddyfile.public` für direkt erreichbares ACME-HTTPS auf TCP 443 |
 | `DATA_PATH` | `./data` | Host-Verzeichnis für Aufnahmen und Ergebnisse; Datenbank und Modelle verwenden eigene Docker-Volumes |
-| `MAX_UPLOAD_MB` | `500` | Maximale Grösse einer Upload-Anfrage in MB |
+| `MAX_UPLOAD_MB` | `500` | Grössenlimit für Uploads und für die dekodierte YouTube-Tonspur in MiB |
 | `NOSCRIBE_MODEL` | `large-v3-turbo` | Standardmodell für neue Aufträge; alternativ `small` |
 | `NOSCRIBE_MODEL_REPO` | leer | Optionales passendes Modell-Repository statt der geprüften Voreinstellung |
-| `JOB_TIMEOUT_SECONDS` | `21600` | Maximale Laufzeit einer Transkription: standardmässig 6 Stunden |
+| `JOB_TIMEOUT_SECONDS` | `21600` | Zeitlimit je YouTube-Aufnahme bzw. Transkriptionslauf in Sekunden |
 
 Die beiden Standardmodelle werden mit fixierten Revisionen vorbereitet. Bestehende
 Aufträge behalten ihre Modellwahl. Ein eigenes Modell-Repository muss zu

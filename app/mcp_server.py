@@ -27,6 +27,7 @@ from .mcp_diagnostics import MCPRequestLogMiddleware
 from .models import User
 from .local_uploads import prepare as prepare_local_upload
 from .services import JobService, ServiceError
+from .youtube import create_youtube_job
 
 
 class FileInput(BaseModel):
@@ -101,7 +102,8 @@ def create_mcp(settings, sessions, verifier=None):
     mcp = MCPServer(settings.branding.name, version="0.6.0",
         instructions="Transcribe audio using noScribe. Work only with the authenticated user's jobs. "
                      "Choose model=large-v3-turbo by default for quality, or model=small when the user asks for speed. "
-                     "Both transcribe_audio and prepare_audio_upload accept this model option. "
+                     "For user-selected YouTube video or stream links, use transcribe_youtube. "
+                     "Choose live_preview for a live transcript on the job page. "
                      "Report the selected model returned with the job. "
                      "transcribe_audio queues an import and returns immediately. Poll status with a delay. "
                      "Reuse the same idempotency_key and identical arguments when retrying a start call. "
@@ -167,6 +169,26 @@ def create_mcp(settings, sessions, verifier=None):
         """
         def operation(service):
             job = create_import(settings, sessions, service.owner_id, file.model_dump(), language, speakers, idempotency_key, model=model)
+            return JobResult(job=JobView(**service.serialize(job)))
+        return await run(operation, write=True)
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True,
+                                         open_world_hint=True), meta=security(True))
+    async def transcribe_youtube(
+        url: Annotated[str, Field(max_length=2048)],
+        idempotency_key: Annotated[str, Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.:-]+$")],
+        mode: Literal["after_stream", "live_preview"] = "after_stream",
+        language: Literal["auto", "de", "en", "fr", "it", "es", "pt", "nl", "tr", "uk"] = "auto",
+        speakers: Literal["none", "auto", "2", "3", "4"] = "none",
+        model: Literal["large-v3-turbo", "small"] = "large-v3-turbo",
+    ) -> JobResult:
+        """Transcribe a user-selected YouTube video or stream playable without signing in.
+        Both modes transcribe a complete archived video. On an active broadcast, recording begins
+        when a worker is free. Choose live_preview to read provisional sections on the job page
+        while recording, or after_stream for the final transcript only. Poll status for completion.
+        """
+        def operation(service):
+            job = create_youtube_job(service, url, mode, language, speakers, model, idempotency_key)
             return JobResult(job=JobView(**service.serialize(job)))
         return await run(operation, write=True)
 
