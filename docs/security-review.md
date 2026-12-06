@@ -33,6 +33,22 @@ Releases erneut. Für v0.1.0 existieren noch keine solchen Stücklisten. Hier pr
 Workflow einen frischen Build des Release-Tags. Dessen Pakete können vom ursprünglichen
 Build abweichen. Berichte stehen beim jeweiligen Lauf als Artefakte zur Verfügung.
 
+### Offene Trixie-Meldungen vom 6. Dezember 2026
+
+Im gemeinsamen Image gelten für die OpenSSL-Pakete mindestens
+`3.5.10-1~deb13u1` und für `libzstd1` mindestens `1.5.7+dfsg-1+deb13u1`.
+Der Worker installiert `filelock` 4.3.3 aus PyPI nach den PyTorch-CPU-Paketen.
+Für drei weitere Meldungen führt Debian Trixie weiterhin als betroffen.
+
+| Meldungen | Befund in den Images | Vorgehen |
+|---|---|---|
+| [CVE-2026-115490](https://security-tracker.debian.org/tracker/CVE-2026-115490) und [CVE-2026-116375](https://security-tracker.debian.org/tracker/CVE-2026-116375) | Die Fehler liegen im TLS-1.3-Handshake von Mbed TLS auf Client- bzw. Serverseite. In den drei geprüften Images ist aus diesem Debian-Quellpaket nur die Kryptobibliothek `libmbedcrypto16` installiert. Debian liefert die TLS-Implementierung separat in `libmbedtls21`. | Für die gemeldete Debian-Bibliothek spricht der Paketinhalt gegen eine Betroffenheit. Für eine produktspezifische Erklärung vor einer Freigabe auch separat gebündelte oder statisch eingebundene TLS-Implementierungen prüfen. Eine solche Erklärung an die geprüften Image-Digests binden. [Debian-Paketinhalt](https://packages.debian.org/trixie/amd64/libmbedcrypto16/filelist) · [TLS-Bibliothek](https://packages.debian.org/trixie/amd64/libmbedtls21/filelist) · [Upstream-Korrekturen](https://github.com/Mbed-TLS/mbedtls/releases/tag/mbedtls-3.6.8) |
+| [CVE-2026-6653](https://security-tracker.debian.org/tracker/CVE-2026-6653) | Debian stuft den Fehler im XML-Parser als gering ein und plant dafür kein separates Sicherheitsupdate. FFprobe lädt `libxml2` beim Prüfen fremder Mediendateien und unterstützt XML-basierte Formate. Die Beschränkung auf die Protokolle `file,pipe` lässt lokale XML-Verarbeitung zu. | Als Release-Blocker behandeln. Einen korrigierten Trixie-Build verwenden, sobald verfügbar. Für eine frühere Freigabe müssten wir die XML-Verarbeitung für fremde Eingaben in sämtlichen Prüf- und Dekodierpfaden ausschliessen und die unterstützten Audioformate erneut testen. |
+
+Für diese drei Meldungen gilt die bestehende Sperre im Container-Scan. Vor dem
+nächsten Release die Paketstände, den Debian-Tracker und die aktuellen Scanberichte
+erneut abgleichen.
+
 ## Erneute Bewertung für Beta 2
 
 Am 4. Dezember 2026 wurden die unten verlinkten Advisories erneut geprüft.

@@ -12,7 +12,10 @@ COPY --from=source /source.tar.gz /usr/share/doc/audio-zu-text/source.tar.gz
 COPY scripts/dependency_inventory.py /usr/share/doc/audio-zu-text/dependency_inventory.py
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libgomp1 \
+# Security floors for packages inherited from the Python base image.
+RUN apt-get update && apt-get satisfy -y --no-install-recommends ffmpeg libgomp1 \
+        'openssl (>= 3.5.10-1~deb13u1)' 'libssl3t64 (>= 3.5.10-1~deb13u1)' \
+        'openssl-provider-legacy (>= 3.5.10-1~deb13u1)' 'libzstd1 (>= 1.5.7+dfsg-1+deb13u1)' \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 1000 app
 COPY requirements.txt .
