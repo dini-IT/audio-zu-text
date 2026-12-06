@@ -1,6 +1,17 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## 0.1.1 – 6. Dezember 2026
+
+- Der Worker installiert `filelock` 4.3.3. Weitere Updates betreffen Flask-WTF
+  (1.3.0), psycopg (3.3.9) und die noScribe-Abhängigkeit CustomTkinter (6.0.0).
+- Fremde Medien werden mit einem XML- und netzwerkfreien Leser geprüft. noScribe
+  erhält frisch erzeugte PCM-Audiodaten. ONNX-Telemetrie ist im Worker deaktiviert.
+- Die Images verlangen korrigierte Trixie-Pakete für OpenSSL und libzstd1.
+- GitHub Actions lädt die CI-Prüfberichte mit `actions/upload-artifact` 7.0.2 hoch.
+- Das Upgrade verwendet das bestehende Datenbankschema `006`.
+  [Release-Notizen, Upgrade und bekannte Sicherheitsbefunde](docs/release-0.1.1.md)
+
 ## 0.1.0 – 5. Dezember 2026
 
 Erster stabiler Quellcode-Release mit dem Funktionsstand von Beta 3 und
