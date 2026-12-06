@@ -5,6 +5,9 @@
 
 - Der Worker installiert `filelock` 4.3.3. Weitere Updates betreffen Flask-WTF
   (1.3.0), psycopg (3.3.9) und die noScribe-Abhängigkeit CustomTkinter (6.0.0).
+- Fremde Medien werden mit einem XML- und netzwerkfreien Leser geprüft. noScribe
+  erhält frisch erzeugte PCM-Audiodaten. ONNX-Telemetrie ist im Worker deaktiviert.
+- Die Images verlangen korrigierte Trixie-Pakete für OpenSSL und libzstd1.
 - GitHub Actions lädt die CI-Prüfberichte mit `actions/upload-artifact` 7.0.2 hoch.
 - Das Upgrade verwendet das bestehende Datenbankschema `006`.
   [Release-Notizen, Upgrade und bekannte Sicherheitsbefunde](docs/release-0.1.1.md)

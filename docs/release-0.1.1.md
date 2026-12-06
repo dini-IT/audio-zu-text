@@ -24,15 +24,28 @@ Danach eine kurze bekannte Sprachaufnahme hochladen und den TXT-Export mit dem
 gesprochenen Wortlaut vergleichen. Ältere Installationen mit PostgreSQL auf
 Bookworm benötigen die [Anleitung zum Wechsel auf Trixie](upgrading-trixie.md).
 
-## Bekannte Sicherheitsbefunde
+## Verarbeitung fremder Dateien
 
-Der Medienimport kann beim Prüfen einer hochgeladenen Datei den XML-Parser
-erreichen (CVE-2026-6653). Im Worker kann die standardmässig aktive ONNX-Telemetrie
-den betroffenen TLS-Client aufrufen (CVE-2026-115490). Für den weiteren
-Mbed-TLS-Befund (CVE-2026-116375) wurde im normalen Worker-Betrieb kein
-erreichbarer TLS-Server nachgewiesen. Die Python-Abhängigkeitsprüfung erfasst
-diese nativen Komponenten nicht. [Untersuchung der Containerbefunde](https://github.com/dini-IT/audio-zu-text/pull/15)
+Web-, REST-, MCP- und Microsoft-365-Importe prüfen die Dauer mit einem eigenen
+FFmpeg-Build aus den signierten Debian-Quellen. Der Leser enthält die acht
+benötigten Container-Demuxer und öffnet Eingaben über einen Dateideskriptor.
+Netzwerk, XML-Bibliothek und Manifest-Demuxer sind beim Build ausgeschaltet.
+Vor jedem noScribe-Aufruf entsteht aus der ersten Audiospur eine neue Mono-WAV
+(16 kHz, 16 Bit). Das gilt auch für Wiederholungen alter Aufträge. Originaldateien
+bleiben für den Download erhalten. Die Dauergrenze beträgt 24 Stunden. Pro
+gleichzeitigem Auftrag benötigt die temporäre WAV etwa 115 MB pro Stunde.
 
-Die [Sicherheitsbewertung](security-review.md) dokumentiert die befristeten
-Ausnahmen des Python-Audits. Der Release umfasst den Quellcode unter
-AGPL-3.0-only, die CI-Prüfberichte und SHA-256-Prüfsummen.
+## Native Sicherheitsbefunde
+
+Dieser Release trennt den Uploadpfad vom betroffenen XML-Parser (CVE-2026-6653).
+Die ONNX-Telemetrie ist ab dem Start des Workers deaktiviert. Das schliesst den
+bei gewöhnlichen Aufträgen beobachteten ausgehenden TLS-Pfad (CVE-2026-115490).
+Für den TLS-Serverbefund (CVE-2026-116375) wurde im Worker kein entsprechender
+Dienst festgestellt. Debian-libxml2 und das im ONNX-Wheel enthaltene Mbed TLS
+sind weiterhin von Paketmeldungen betroffen. Die Massnahmen gelten für die
+beschriebenen Anwendungspfade. [Untersuchung der Containerbefunde](https://github.com/dini-IT/audio-zu-text/pull/15)
+
+Für OpenSSL gilt im Image mindestens `3.5.10-1~deb13u1`, für libzstd1
+`1.5.7+dfsg-1+deb13u1`. Die [Sicherheitsbewertung](security-review.md)
+dokumentiert die befristeten Ausnahmen des Python-Audits. Der Release umfasst
+den Quellcode unter AGPL-3.0-only, die CI-Prüfberichte und SHA-256-Prüfsummen.

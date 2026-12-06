@@ -87,6 +87,8 @@ def process_job(settings, sessions, job, tick, stop_event):
             if failed:
                 enqueue_webhook(session, failed)
     finally:
+        # Cancellation can kill the runner before its own cleanup.
+        (attempt / "inference.wav").unlink(missing_ok=True)
         # Handles cancellation racing with a successful child exit, before the
         # final row lock. Partial output is never published after a request.
         finish_cancellation(sessions, job.id, job.lease_token)

@@ -74,3 +74,8 @@ eigenes Logo konfigurieren; Rechte an solchen Logos bleiben beim jeweiligen
 Rechteinhaber. Die Herkunft des Projekts ist davon unabhängig.
 noScribe, Microsoft und OpenAI sind eigenständige Projekte bzw. Anbieter. Die Nennung
 impliziert keine offizielle Partnerschaft oder Unterstützung dieser Anwendung.
+
+Der Eingangsleser unter `/opt/media-reader` entsteht separat aus der signierten
+Debian-Quellversion von FFmpeg, die beim Build in `SOURCE_VERSION` gespeichert
+wird. Die Buildoptionen stehen in [build_media_reader.sh](scripts/build_media_reader.sh).
+Die Kopie des LGPL-2.1-Lizenztexts liegt bei den beiden Programmen.

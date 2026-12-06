@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from .progress import ProgressWriter
+from .storage import write_inference_wav
 
 logger = logging.getLogger(__name__)
 
@@ -72,10 +73,15 @@ def main():
         reporter.write(force=True)
     except OSError:
         logger.warning("Live preview could not be initialized", exc_info=True)
-    from noScribe import main as noscribe
-    noscribe.HeadlessApp = progress_app(noscribe.HeadlessApp, reporter)
-    sys.argv = [sys.argv[0], *arguments]
-    noscribe.noScribeMain()
+    normalized = Path(arguments[1]).parent / "inference.wav"
+    try:
+        write_inference_wav(Path(arguments[0]), normalized)
+        from noScribe import main as noscribe
+        noscribe.HeadlessApp = progress_app(noscribe.HeadlessApp, reporter)
+        sys.argv = [sys.argv[0], str(normalized), *arguments[1:]]
+        noscribe.noScribeMain()
+    finally:
+        normalized.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
