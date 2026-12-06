@@ -100,3 +100,24 @@ def test_only_confirmed_complete_live_tail_is_accepted(monkeypatch, status, head
     segment = SimpleNamespace(absolute_uri=HOST + "segment", duration=5,
                               current_program_date_time=datetime.fromtimestamp(1000, timezone.utc))
     assert transport.matches_final_segment(info, "test", None, 18, segment) == expected
+
+
+@pytest.mark.parametrize(("seq", "head", "millis", "expected"), [
+    ("898", "898", "4488017", True),
+    ("897", "898", "4488017", False),
+    ("898", "899", "4488017", False),
+    ("898", "898", "4400017", False),
+])
+def test_final_archive_confirms_sequence_and_time(monkeypatch, seq, head, millis, expected):
+    from datetime import datetime, timezone
+
+    @contextmanager
+    def response(session, url, headers):
+        assert url == HOST + "archive-final"
+        yield SimpleNamespace(headers={"X-Sequence-Num": seq, "X-Head-Seqnum": head, "X-Head-Time-Millis": millis})
+
+    monkeypatch.setattr(transport, "media_response", response)
+    archive = {"protocol": "http_dash_segments", "vcodec": "none", "fragments": [{"url": HOST + "archive-final"}]}
+    info = {"id": "test", "release_timestamp": 1000, "duration": 4498, "live_status": "post_live", "formats": [archive]}
+    segment = SimpleNamespace(current_program_date_time=datetime.fromtimestamp(5482.291, timezone.utc), duration=4.938)
+    assert transport.matches_final_segment(info, "test", None, 898, segment) == expected

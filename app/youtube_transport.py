@@ -153,9 +153,43 @@ def confirmed_end(url, session, sequence, segment):
     return matches_final_segment(info, video_id(url), session, sequence, segment)
 
 
+def archive_confirms_tail(info, session, sequence, segment):
+    # At the end of a broadcast the HLS URLs can expire before the HLS index
+    # gets an ENDLIST. The new audio archive has its own signed segment URLs.
+    timestamp = segment.current_program_date_time
+    start = info.get("release_timestamp")
+    if not timestamp or not start:
+        return None
+    archive = next((f for f in info.get("formats", ())
+                    if f.get("protocol") == "http_dash_segments" and f.get("vcodec") == "none"
+                    and f.get("fragments")), None)
+    if archive is None:
+        return None
+    final_url = archive["fragments"][-1].get("url")
+    if not final_url:
+        return None
+    try:
+        with media_response(session, final_url, {"Cache-Control": "no-cache"}) as response:
+            headers = response.headers
+            if not all(headers.get(k, "").isdigit()
+                       for k in ("X-Sequence-Num", "X-Head-Seqnum", "X-Head-Time-Millis")):
+                return None
+            # Both sequence numbers must match the last *received* HLS segment.
+            if headers.get("X-Sequence-Num") != str(sequence) or headers.get("X-Head-Seqnum") != str(sequence):
+                return False
+            archive_end = start + int(headers["X-Head-Time-Millis"]) / 1000
+            live_end = timestamp.timestamp() + segment.duration
+            return abs(archive_end - live_end) <= max(2, 2 * segment.duration)
+    except requests.RequestException:
+        return None
+
+
 def matches_final_segment(info, identity, session, sequence, segment):
     if info.get("id") != identity or info.get("live_status") not in ("was_live", "post_live"):
         return False
+    archived = archive_confirms_tail(info, session, sequence, segment)
+    if archived is not None:
+        return archived
     # A terminal video state alone would accept a stalled or truncated stream.
     delta = None
     timestamp = segment.current_program_date_time
@@ -164,7 +198,7 @@ def matches_final_segment(info, identity, session, sequence, segment):
         delta = abs(expected - timestamp.timestamp() - segment.duration)
         if delta > max(20, 2 * segment.duration):
             return False
-    # The CDN high-water mark supersedes the second-resolution video duration.
+    # Some broadcasts still serve the original HLS segment after the end.
     try:
         with media_response(session, segment.absolute_uri, {"Cache-Control": "no-cache"}) as response:
             head = response.headers.get("X-Head-Seqnum", "")
