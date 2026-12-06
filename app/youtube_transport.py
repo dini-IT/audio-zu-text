@@ -65,26 +65,41 @@ def copy_direct(session, info, output):
         copy_media(session, info["url"], output, f"{start}-{end}")
 
 
-def copy_hls(session, url, output, live):
+def media_playlist(session, url):
     import m3u8
 
+    with media_response(session, url) as response:
+        manifest = response.raw.read(2 * 1024 * 1024 + 1, decode_content=True)
+        if len(manifest) > 2 * 1024 * 1024 or not manifest.startswith(b"#EXTM3U"):
+            raise ValueError("Invalid HLS playlist")
+        return m3u8.loads(manifest.decode(), uri=response.url)
+
+
+def copy_hls(session, url, output, live, *, finished=None):
     next_sequence = None
     last_map = None
+    last_segment = None
     last_new = time.monotonic()
+    last_check = last_new
+    target = 5
     while True:
-        with media_response(session, url) as response:
-            manifest = response.raw.read(2 * 1024 * 1024 + 1, decode_content=True)
-            if len(manifest) > 2 * 1024 * 1024 or not manifest.startswith(b"#EXTM3U"):
-                raise ValueError("Invalid HLS playlist")
-            playlist = m3u8.loads(manifest.decode(), uri=response.url)
-        if playlist.is_variant or not playlist.target_duration:
-            raise ValueError("Expected a YouTube media playlist")
-        if next_sequence is None:
-            # Join at the live edge, including a segment already available there.
-            next_sequence = playlist.media_sequence + (max(len(playlist.segments) - 1, 0) if live else 0)
-        if playlist.media_sequence > next_sequence:
-            raise ValueError("Missing HLS segments")
-        for seq, segment in enumerate(playlist.segments, playlist.media_sequence):
+        try:
+            playlist = media_playlist(session, url)
+        except requests.HTTPError as exc:
+            if not live or last_segment is None or exc.response.status_code not in (404, 410):
+                raise
+            # A removed index alone never certifies the end of the recording.
+            playlist = None
+        if playlist is not None:
+            if playlist.is_variant or not (playlist.target_duration or playlist.is_endlist):
+                raise ValueError("Expected a YouTube media playlist")
+            target = playlist.target_duration or target
+            if next_sequence is None:
+                next_sequence = playlist.media_sequence + (max(len(playlist.segments) - 1, 0) if live else 0)
+            if playlist.media_sequence > next_sequence:
+                raise ValueError("Missing HLS segments")
+        segments = enumerate(playlist.segments, playlist.media_sequence) if playlist is not None else ()
+        for seq, segment in segments:
             if seq < next_sequence:
                 continue
             if segment.gap_tag or (segment.key and segment.key.method != "NONE"):
@@ -99,11 +114,17 @@ def copy_hls(session, url, output, live):
             output.flush()
             next_sequence = seq + 1
             last_new = time.monotonic()
-        if playlist.is_endlist:
+            last_segment = segment
+        if playlist is not None and playlist.is_endlist:
             return
-        if time.monotonic() - last_new > max(90, 4 * playlist.target_duration):
-            raise ValueError("Live playlist stopped advancing")
-        time.sleep(min(5, max(1, playlist.target_duration / 2)))
+        now = time.monotonic()
+        if live and finished and last_segment and now - last_new >= max(20, 3 * target) and now - last_check >= 12:
+            last_check = now
+            if finished(next_sequence - 1, last_segment):
+                return
+        if now - last_new > max(150, 6 * target):
+            raise ValueError("Live playlist stopped advancing without a verified end")
+        time.sleep(min(5, max(1, target / 2)))
 
 
 def explicit_range(value):
@@ -113,6 +134,45 @@ def explicit_range(value):
     if not sep or not offset.isdigit() or not length.isdigit() or int(length) == 0:
         raise ValueError("Unsupported HLS byte range")
     return f"{int(offset)}-{int(offset) + int(length) - 1}"
+
+
+def confirmed_end(url, session, sequence, segment):
+    from yt_dlp import YoutubeDL
+    from yt_dlp.utils import DownloadError
+
+    # After a broadcast YouTube can keep its final HLS window published without
+    # ENDLIST. Confirm the state of this exact video independently of that index.
+    options = {"quiet": True, "no_warnings": True, "logtostderr": True, "cachedir": False,
+               "socket_timeout": 10, "ignore_no_formats_error": True, "allowed_extractors": ["youtube"],
+               "extractor_args": {"youtube": {"skip": ["hls", "dash"]}}}
+    try:
+        with YoutubeDL(options) as extractor:
+            info = extractor.extract_info(url, download=False, process=False)
+    except DownloadError:
+        return False
+    return matches_final_segment(info, video_id(url), session, sequence, segment)
+
+
+def matches_final_segment(info, identity, session, sequence, segment):
+    if info.get("id") != identity or info.get("live_status") not in ("was_live", "post_live"):
+        return False
+    # A terminal video state alone would accept a stalled or truncated stream.
+    delta = None
+    timestamp = segment.current_program_date_time
+    if timestamp and info.get("release_timestamp") and info.get("duration"):
+        expected = info["release_timestamp"] + info["duration"]
+        delta = abs(expected - timestamp.timestamp() - segment.duration)
+        if delta > max(20, 2 * segment.duration):
+            return False
+    # The CDN high-water mark supersedes the second-resolution video duration.
+    try:
+        with media_response(session, segment.absolute_uri, {"Cache-Control": "no-cache"}) as response:
+            head = response.headers.get("X-Head-Seqnum", "")
+            if head.isdigit():
+                return int(head) == sequence
+    except requests.RequestException:
+        pass
+    return delta is not None and delta <= min(2, segment.duration / 2)
 
 
 def fetch(identity, metadata, output):
@@ -133,7 +193,8 @@ def fetch(identity, metadata, output):
         session.headers.update({k: v for k, v in info.get("http_headers", {}).items()
                                 if k.lower() in {"user-agent", "accept-language", "referer", "origin"}})
         if info["protocol"] in ("m3u8_native", "m3u8"):
-            copy_hls(session, info["url"], output, info.get("is_live"))
+            copy_hls(session, info["url"], output, info.get("is_live"),
+                     finished=lambda sequence, segment: confirmed_end(url, session, sequence, segment))
         elif info["protocol"] == "https":
             copy_direct(session, info, output)
         else:
