@@ -84,3 +84,10 @@ prüft diese Grenze und die Ablehnung von Symlinks.
 Das öffentliche Repository soll private Sicherheitsmeldungen, Pflichtprüfungen
 für `main` und gesperrte Force-Pushes erhalten. Die laufenden Server werden durch
 die Vorbereitung oder Veröffentlichung des Releases nicht automatisch aktualisiert.
+
+## Medienpfad und Worker in 0.1.1
+
+Die [Release-Notizen](release-0.1.1.md) beschreiben die Trennung von fremden
+Dateien und Inferenz sowie die deaktivierte ONNX-Telemetrie. Bei einem Wechsel
+der FFmpeg- oder ONNX-Version sind Formatannahme, Ablehnung von Manifesten,
+reale Transkription und der ausgehende TLS-Pfad erneut zu prüfen.
