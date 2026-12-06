@@ -115,6 +115,8 @@ jobs:
   container-scan:
     name: Container scan
     needs: [integration, worker]
+    # Inventories are uploaded even when an independent Python audit fails.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
