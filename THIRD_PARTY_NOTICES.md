@@ -15,7 +15,8 @@ separat massgebend. Das Repository enthält keine Modellgewichte.
 | [large-v3-turbo-Konvertierung](https://huggingface.co/dropbox-dash/faster-whisper-large-v3-turbo) | Standardmodell; Modellkarte und Lizenz des Modell-Repositories beachten. |
 | [small-Konvertierung](https://huggingface.co/Systran/faster-whisper-small) | Schnelles Modell; Modellkarte und Lizenz des Modell-Repositories beachten. |
 | [pyannote.audio](https://github.com/pyannote/pyannote-audio) | Optionale Sprechererkennung. Code und eingesetzte Modelle können unterschiedliche Lizenzbedingungen haben. |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp), [yt-dlp-ejs](https://github.com/yt-dlp/ejs) und [Deno](https://github.com/denoland/deno) | Abruf der Tonspur von YouTube im Worker. |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp), [yt-dlp-ejs](https://github.com/yt-dlp/ejs) und [Deno](https://github.com/denoland/deno) | Ermittlung der YouTube-Formate im Worker. |
+| [m3u8](https://github.com/globocom/m3u8) | Lesen der HLS-Medienlisten für den segmentweisen HTTPS-Abruf. |
 | [FFmpeg](https://ffmpeg.org/legal.html), PyAV, PyTorch / Torchaudio / TorchCodec | Audioverarbeitung und ML-Laufzeit. Die Bedingungen hängen teilweise vom konkreten Build ab. |
 | [Swagger UI](https://github.com/swagger-api/swagger-ui) | Lokal eingebundene API-Dokumentation. Version, Paket-Prüfsumme, LICENSE und NOTICE liegen in `app/static/vendor/swagger-ui/`. |
 | Flask, SQLAlchemy, Alembic, MSAL, MCP SDK und weitere Python-Pakete | Fixierte direkte Versionen in `requirements*.txt`; jeweilige Lizenzinformationen in den installierten Paketen. |

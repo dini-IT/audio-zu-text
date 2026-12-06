@@ -41,7 +41,8 @@ CMD ["python", "-m", "app.mcp_server"]
 
 FROM mcp AS test
 USER root
-RUN pip install pytest==9.0.3
+COPY requirements-worker.txt /tmp/worker-constraints.txt
+RUN pip install pytest==9.0.3 m3u8 -c /tmp/worker-constraints.txt
 COPY tests ./tests
 COPY scripts ./scripts
 CMD ["python", "-m", "pytest", "-q"]

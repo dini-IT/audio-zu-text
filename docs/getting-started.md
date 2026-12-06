@@ -135,7 +135,10 @@ Der Worker braucht Internetzugriff auf YouTube und dessen Medienserver. Der Link
 muss dort ohne Anmeldung abspielbar sein. Die gespeicherte WAV-Tonspur benötigt
 rund 110 MiB pro Stunde. Beim voreingestellten Limit von 500 MiB passen rund
 4 Stunden und 33 Minuten in eine Aufnahme. Für längere Gottesdienste
-`MAX_UPLOAD_MB` und `JOB_TIMEOUT_SECONDS` passend setzen.
+`MAX_UPLOAD_MB` und `JOB_TIMEOUT_SECONDS` passend setzen. Auch für YouTube gilt
+die Obergrenze von 24 Stunden. Der Worker lädt die Medien per HTTPS von YouTubes
+Medienservern. Der XML- und netzwerkfreie Decoder erhält nur die Mediendaten
+über eine Pipe. noScribe erhält die daraus erzeugten PCM-Samples.
 
 ## 6. Die Installation anpassen
 

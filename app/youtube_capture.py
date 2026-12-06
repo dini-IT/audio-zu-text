@@ -11,14 +11,14 @@ from itertools import chain
 from pathlib import Path
 
 from .progress import ProgressWriter, SNAPSHOT_LIMIT
+from .storage import MAX_PCM_BYTES, PCM_OUTPUT, SAMPLE_RATE, media_command
 from .youtube import video_id
 
-RATE = 16_000
+RATE = SAMPLE_RATE
 SAMPLE_BYTES = 2
 # PCM written by wave with the standard 16-byte format chunk.
 WAV_HEADER_BYTES = 44
 WINDOW_BYTES = 20 * RATE * SAMPLE_BYTES
-FORMAT = "bestaudio[protocol=https]/bestaudio[protocol^=m3u8]/worst[protocol^=m3u8][acodec!=none]/worst[protocol=https][acodec!=none]"
 
 
 class CaptureError(Exception):
@@ -26,18 +26,11 @@ class CaptureError(Exception):
 
 
 def downloader(url, metadata):
-    canonical = f"https://www.youtube.com/watch?v={video_id(url)}"
-    return [sys.executable, "-m", "yt_dlp", "--ignore-config", "--no-plugin-dirs",
-            "--no-cache-dir", "--no-playlist", "--use-extractors", "youtube", "--quiet",
-            "--no-warnings", "--socket-timeout", "30", "--abort-on-unavailable-fragments",
-            "--no-simulate", "--print-to-file", "before_dl:%(.{id,title,is_live,live_status,duration})j",
-            str(metadata), "--format", FORMAT, "-o", "-", "--", canonical]
+    return [sys.executable, "-m", "app.youtube_transport", video_id(url), str(metadata)]
 
 
 def decoder():
-    return ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-xerror",
-            "-protocol_whitelist", "pipe", "-i", "pipe:0", "-map", "0:a:0",
-            "-vn", "-ar", str(RATE), "-ac", "1", "-f", "s16le", "pipe:1"]
+    return media_command("ffmpeg", [*PCM_OUTPUT, "-xerror", "pipe:1"], timeout=24 * 3600, streaming=True)
 
 
 def stop(child):
@@ -109,10 +102,14 @@ def capture(args):
     metadata = args.attempt / "youtube.json"
     source = audio = preview = None
     try:
+        transport_env = {key: os.environ[key] for key in
+                         ("PATH", "HOME", "LANG", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE",
+                          "HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy") if key in os.environ}
+        transport_env["YTDLP_NO_PLUGINS"] = "1"
         source = subprocess.Popen(downloader(args.url, metadata), stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL)
+                                  stderr=subprocess.DEVNULL, env=transport_env)
         audio = subprocess.Popen(decoder(), stdin=source.stdout, stdout=subprocess.PIPE,
-                                 stderr=subprocess.DEVNULL)
+                                 stderr=subprocess.DEVNULL, cwd="/", env={"LC_ALL": "C"})
         source.stdout.close()
         unavailable = ("YouTube konnte keine vollständige Tonspur liefern. Prüfe, ob der Beitrag ohne "
                        "Anmeldung abspielbar ist und der Stream bereits begonnen hat.")
@@ -123,7 +120,7 @@ def capture(args):
         info = json.loads(metadata.read_text())
         if info.get("id") != video_id(args.url):
             raise CaptureError("YouTube hat den gewählten Beitrag nicht geliefert.")
-        limit = min(args.limit, 2 ** 32 - 1) - WAV_HEADER_BYTES
+        limit = min(args.limit - WAV_HEADER_BYTES, MAX_PCM_BYTES)
         too_large = "Die Tonspur überschreitet die zulässige Aufnahmegrösse."
         if not info.get("is_live") and (info.get("duration") or 0) * RATE * SAMPLE_BYTES > limit:
             raise CaptureError(too_large)

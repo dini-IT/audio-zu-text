@@ -5,6 +5,7 @@
 
 - Videos und archivierte Livestreams über einen YouTube-Link in der Weboberfläche oder über MCP transkribieren.
 - Bei laufenden Streams zwischen Aufzeichnung mit anschliessender Transkription und einer Live-Vorschau wählen.
+- YouTube-Medien, einschliesslich HLS-Segmenten, durchlaufen den eingeschränkten Medienleser aus v0.1.1.
 
 ## 0.1.1 – 6. Dezember 2026
 

@@ -16,7 +16,7 @@ cp COPYING.LGPLv2.1 /reader/
 ./configure --disable-autodetect --disable-everything --disable-network --disable-libxml2 \
     --disable-doc --disable-debug --disable-x86asm --disable-ffplay --disable-swscale \
     --enable-ffmpeg --enable-ffprobe --enable-protocol=fd,pipe \
-    --enable-demuxer=aac,amr,flac,matroska,mov,mp3,ogg,wav \
+    --enable-demuxer=aac,amr,flac,matroska,mov,mp3,mpegts,ogg,wav \
     --enable-decoder='aac,aac_latm,ac3,eac3,alac,amrnb,amrwb,flac,mp1,mp2,mp3,opus,vorbis,speex,ilbc,pcm_*,adpcm_*' \
     --enable-parser=aac,aac_latm,ac3,flac,mpegaudio,opus,vorbis \
     --enable-encoder=pcm_s16le --enable-muxer=pcm_s16le \

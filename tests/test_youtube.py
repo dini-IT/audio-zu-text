@@ -230,3 +230,12 @@ def test_cancel_during_youtube_capture_discards_partial_audio(app, client, token
     with sessions() as db:
         assert db.get(Job, job.id).status == "cancelled"
         assert db.get(Transcript, job.id) is None
+
+
+def test_xml_is_rejected_by_the_youtube_decoder(tmp_path, monkeypatch):
+    args = args_for(tmp_path)
+    media_source(monkeypatch, args, b'<?xml version="1.0"?><MPD/>', live=True)
+    with pytest.raises(youtube_capture.CaptureError):
+        youtube_capture.capture(args)
+    assert not (tmp_path / "source.part").exists()
+    assert not (tmp_path / "progress.json").exists()
