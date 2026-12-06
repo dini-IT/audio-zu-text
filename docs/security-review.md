@@ -45,6 +45,14 @@ Für drei weitere Meldungen führt Debian Trixie weiterhin als betroffen.
 | [CVE-2026-115490](https://security-tracker.debian.org/tracker/CVE-2026-115490) und [CVE-2026-116375](https://security-tracker.debian.org/tracker/CVE-2026-116375) | Die Fehler liegen im TLS-1.3-Handshake von Mbed TLS auf Client- bzw. Serverseite. In den drei geprüften Images ist aus diesem Debian-Quellpaket nur die Kryptobibliothek `libmbedcrypto16` installiert. Debian liefert die TLS-Implementierung separat in `libmbedtls21`. | Für die gemeldete Debian-Bibliothek spricht der Paketinhalt gegen eine Betroffenheit. Für eine produktspezifische Erklärung vor einer Freigabe auch separat gebündelte oder statisch eingebundene TLS-Implementierungen prüfen. Eine solche Erklärung an die geprüften Image-Digests binden. [Debian-Paketinhalt](https://packages.debian.org/trixie/amd64/libmbedcrypto16/filelist) · [TLS-Bibliothek](https://packages.debian.org/trixie/amd64/libmbedtls21/filelist) · [Upstream-Korrekturen](https://github.com/Mbed-TLS/mbedtls/releases/tag/mbedtls-3.6.8) |
 | [CVE-2026-6653](https://security-tracker.debian.org/tracker/CVE-2026-6653) | Debian stuft den Fehler im XML-Parser als gering ein und plant dafür kein separates Sicherheitsupdate. FFprobe lädt `libxml2` beim Prüfen fremder Mediendateien und unterstützt XML-basierte Formate. Die Beschränkung auf die Protokolle `file,pipe` lässt lokale XML-Verarbeitung zu. | Als Release-Blocker behandeln. Einen korrigierten Trixie-Build verwenden, sobald verfügbar. Für eine frühere Freigabe müssten wir die XML-Verarbeitung für fremde Eingaben in sämtlichen Prüf- und Dekodierpfaden ausschliessen und die unterstützten Audioformate erneut testen. |
 
+Beim Worker gibt es einen zusätzlichen Befund ausserhalb des Debian-Inventars.
+In ONNX Runtime 1.32.0 enthalten die native Bibliothek und die Python-Bindung
+Zeichenketten aus dem TLS-1.3-Handshake von Mbed TLS. Das ist im ARM64-Image
+und im x86-64-Wheel für Python 3.14 nachweisbar. Version und Erreichbarkeit des
+eingebetteten TLS-Codes lassen sich daraus allein nicht bestimmen. Vor einer
+Ausnahme für den Worker den Build des Wheels prüfen oder ein vom Hersteller
+bestätigtes korrigiertes Wheel verwenden. [ONNX-Runtime-Pakete](https://pypi.org/project/onnxruntime/1.32.0/#files)
+
 Für diese drei Meldungen gilt die bestehende Sperre im Container-Scan. Vor dem
 nächsten Release die Paketstände, den Debian-Tracker und die aktuellen Scanberichte
 erneut abgleichen.
