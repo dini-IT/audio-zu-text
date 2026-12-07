@@ -7,11 +7,11 @@ import uuid
 import anyio
 import jwt
 from mcp.server.auth.provider import AccessToken
-from sqlalchemy import select
 
+from .accounts import tenant_accounts
 from .api_tokens import resolve_bearer_user
 from .m365_auth import M365Error, load_config
-from .models import User
+from .models import EntraIdentity, User
 
 READ = "Transcriptions.Read"
 WRITE = "Transcriptions.Write"
@@ -42,6 +42,8 @@ class TokenVerifier:
             resource_documentation=self.settings.base_url + "/settings/mcp")
 
     def verify(self, raw):
+        if self.settings.auth_mode == "local":
+            return None
         if not raw:
             return reject("missing_token")
         if len(raw) > 16384:
@@ -76,10 +78,12 @@ class TokenVerifier:
             identity = str(uuid.UUID(claims["oid"]))
             client_id = str(uuid.UUID(claims["azp"]))
             with self.sessions() as db:
-                user = db.scalar(select(User).where(User.tenant_id == config.tenant_id,
-                    User.object_id == identity, User.active.is_(True)))
+                user = db.scalar(tenant_accounts(config.tenant_id).where(
+                    EntraIdentity.object_id == identity, User.available))
             if not user:
                 return reject("user_not_registered_or_inactive")
+            if user.access_reset_at and claims["iat"] <= user.access_reset_at.timestamp():
+                return reject("token_precedes_withdrawal")
             return AccessToken(token=raw, client_id=client_id, subject=str(user.id),
                 scopes=[self.scope(scope) for scope in (READ, WRITE) if scope in delegated],
                 expires_at=int(claims["exp"]), resource=self.resource)

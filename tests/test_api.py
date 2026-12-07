@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.api_tokens import issue_token, token_digest
 from app.manage import configure
-from app.models import ApiToken, Job, Transcript, User, utcnow
+from app.models import EntraIdentity, ApiToken, Job, Transcript, User, utcnow
 from conftest import CLIENT, TENANT
 
 
@@ -58,7 +58,7 @@ def test_upload_status_audio_and_database_transcript(app, bearer, audio_bytes):
 def test_api_owner_isolation_including_administrators(app, bearer, audio_bytes):
     first = create_audio(app, bearer, audio_bytes).json['job']['id']
     with app.extensions['sessions'].begin() as db:
-        other = User(tenant_id=TENANT, object_id=str(uuid.uuid4()), display_name='Other', username='other@test', role='admin')
+        other = User(entra=EntraIdentity(tenant_id=TENANT, object_id=str(uuid.uuid4())), display_name='Other', username='other@test', role='admin')
         db.add(other)
         db.flush()
     raw, _ = issue_token(app.extensions['settings'], app.extensions['sessions'], other, 'Other API')
@@ -107,7 +107,7 @@ def test_configuration_change_permanently_revokes_tokens(app, bearer):
 
 def test_user_cannot_revoke_another_users_token(app, client, token):
     with app.extensions['sessions'].begin() as db:
-        other = User(tenant_id=TENANT, object_id=str(uuid.uuid4()), display_name='Other', username='other@test', role='user')
+        other = User(entra=EntraIdentity(tenant_id=TENANT, object_id=str(uuid.uuid4())), display_name='Other', username='other@test', role='user')
         db.add(other)
         db.flush()
     raw, record = issue_token(app.extensions['settings'], app.extensions['sessions'], other, 'Private token')

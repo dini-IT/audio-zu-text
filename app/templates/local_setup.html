@@ -1,0 +1,26 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% from "_local_fields.html" import password_fields, otp %}
+{% set title = {'password':'Initialpasswort ändern','recover_password':'Neues Passwort setzen','enroll':'Authenticator einrichten','replace_factor':'Authenticator ersetzen','replace_codes':'Neue Wiederherstellungscodes sichern','otp':'Anmeldung bestätigen','codes':'Wiederherstellungscodes sichern'}[stage] %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-content"><section class="page-heading"><h1>{{ title }}</h1><p>{{ username }}</p></section>
+<section class="upload-panel settings-panel"><form method="post" class="settings-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% if problem %}<p role="alert">{{ problem }}</p>{% endif %}
+{% if stage in ('password', 'recover_password') %}
+  {{ password_fields() }}<button class="button primary">Passwort speichern</button>
+{% elif stage in ('enroll', 'replace_factor', 'otp') %}
+  {% if qr_svg %}
+  <p>Scanne den QR-Code mit deiner Authenticator-App und gib den sechsstelligen Code ein.</p>
+  {{ qr_svg | safe }}
+  <div class="field"><label for="totp-key">Einrichtungsschlüssel für die manuelle Eingabe</label><input id="totp-key" value="{{ session.enroll_secret }}" readonly></div>
+  {% endif %}
+  {{ otp() }}<button class="button primary">Code bestätigen</button>
+{% else %}
+  <p>Speichere diese acht Einmalcodes in deinem Passwortmanager. Du brauchst sie, falls du dein Passwort vergisst.</p>
+  <pre class="api-secret">{{ session.codes | join('\n') }}</pre>
+  <label><input type="checkbox" name="saved" value="yes" required> Ich habe meine Wiederherstellungscodes gesichert.</label>
+  <button class="button primary">Einrichtung abschliessen</button>
+{% endif %}</form></section></div>
+{% endblock %}

@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from app.models import AuditEvent, Job, RetentionSettings, Transcript, User, WebhookDelivery, utcnow
+from app.models import EntraIdentity, AuditEvent, Job, RetentionSettings, Transcript, User, WebhookDelivery, utcnow
 from app.retention import purge_expired
 from app.storage import job_dir
 from conftest import TENANT
@@ -95,7 +95,7 @@ def test_purge_removes_files_transcripts_and_webhook_records(recordings, status)
 def test_personal_retention_does_not_delete_other_users_recordings(app, recordings):
     now, sessions, settings, add, policy = recordings
     with sessions.begin() as db:
-        other = User(tenant_id=TENANT, object_id=str(uuid.uuid4()), display_name="Other", username="other@example.test")
+        other = User(entra=EntraIdentity(tenant_id=TENANT, object_id=str(uuid.uuid4())), display_name="Other", username="other@example.test")
         db.add(other)
         db.flush()
     policy(1)
@@ -108,7 +108,7 @@ def test_personal_retention_does_not_delete_other_users_recordings(app, recordin
 def test_central_policy_includes_other_users_and_legacy_recordings(app, recordings):
     now, sessions, settings, add, policy = recordings
     with sessions.begin() as db:
-        other = User(tenant_id=TENANT, object_id=str(uuid.uuid4()), display_name="Other", username="other@example.test")
+        other = User(entra=EntraIdentity(tenant_id=TENANT, object_id=str(uuid.uuid4())), display_name="Other", username="other@example.test")
         db.add(other)
         db.flush()
     policy(central=1)

@@ -72,8 +72,8 @@ def existing_request(db, key, digest, *, legacy_digest=None, model=None):
 
 
 def require_active_owner(db, owner_id):
-    owner = db.scalar(select(User).where(User.id == owner_id, User.active.is_(True)).with_for_update())
-    if not owner:
+    owner = db.scalar(select(User).where(User.id == owner_id).with_for_update())
+    if not owner or not owner.available:
         raise ServiceError("Der Benutzer ist nicht freigegeben.", 403, "access_denied")
     return owner
 
@@ -85,7 +85,7 @@ class JobService:
 
     def query(self):
         return select(Job).join(User, User.id == Job.owner_id).where(
-            Job.owner_id == self.owner_id, User.active.is_(True))
+            Job.owner_id == self.owner_id, User.available)
 
     def get(self, job_id):
         try:
@@ -169,7 +169,7 @@ class JobService:
                     next_offset=offset + len(content) if offset + len(content) < total else None,
                     url=self.settings.base_url + "/jobs/" + str(job.id))
 
-    def upload(self, file, language="auto", speakers="none", idempotency_key=None, fingerprint_extra=None, model=None, **extra):
+    def upload(self, file, language="auto", speakers="none", idempotency_key=None, fingerprint_extra=None, model=None, grant_epoch=None, **extra):
         if file is None or not file.filename:
             raise ServiceError("Bitte wähle eine Audiodatei aus.")
         filename, extension = options(file.filename, language, speakers)
@@ -192,7 +192,9 @@ class JobService:
             inputs = [sha.hexdigest(), filename, language, speakers, fingerprint_extra]
             digest = fingerprint([*inputs, model])
             with self.sessions.begin() as db:
-                require_active_owner(db, self.owner_id)
+                owner = require_active_owner(db, self.owner_id)
+                if grant_epoch is not None and grant_epoch != owner.access_epoch:
+                    raise ServiceError("Die Upload-Freigabe ist abgelaufen.", 401, "invalid_upload_grant")
                 previous = existing_request(db, key, digest, legacy_digest=fingerprint(inputs), model=model)
                 if previous:
                     shutil.rmtree(directory)

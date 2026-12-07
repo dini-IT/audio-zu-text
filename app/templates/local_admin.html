@@ -1,0 +1,13 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block title %}Administration{% endblock %}
+{% block content %}
+<div class="page-content"><section class="page-heading"><h1>Lokale Konten</h1></section>
+<section class="upload-panel settings-panel"><h2>Konto erstellen</h2><form method="post" class="settings-form" action="{{ url_for('local_auth.create_user') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="field"><label for="username">Benutzername</label><input id="username" name="username" maxlength="64" required></div>
+<button class="button primary">Benutzer erstellen</button></form></section>
+<section class="upload-panel settings-panel"><h2>Benutzer</h2><div class="table-scroll"><table class="users-table"><thead><tr><th>Benutzername</th><th>Rolle</th><th>Zugang</th><th>Aktion</th></tr></thead><tbody>
+{% for user in users %}<tr><td>{{ user.username }}</td><td>{{ 'Administrator' if user.role=='admin' else 'Benutzer' }}</td><td>{{ 'Aktiv' if user.active else 'Gesperrt' }}</td>
+<td>{% if user.id != current_user.id %}<form method="post" action="{{ url_for('admin.access',user_id=user.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="active" value="{{ 'false' if user.active else 'true' }}"><button class="button small">{{ 'Sperren' if user.active else 'Freigeben' }}</button></form>{% else %}Dein Konto{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></section></div>
+{% endblock %}

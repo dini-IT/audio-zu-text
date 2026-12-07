@@ -18,7 +18,7 @@ LIFETIME = 600
 
 
 def signer(settings):
-    return URLSafeTimedSerializer(settings.secret_key, salt='mcp-local-audio-upload-v1')
+    return URLSafeTimedSerializer(settings.secret_key, salt='mcp-local-audio-upload-v2')
 
 
 def prepare(service, filename, size_bytes, sha256, idempotency_key, language, speakers, model=None):
@@ -30,9 +30,9 @@ def prepare(service, filename, size_bytes, sha256, idempotency_key, language, sp
     config = load_config(service.settings, service.sessions)
     with service.sessions.begin() as db:
         owner = require_active_owner(db, service.owner_id)
-        if owner.tenant_id != config.tenant_id:
+        if not owner.entra or owner.entra.tenant_id != config.tenant_id:
             raise ServiceError('Der Benutzer ist nicht freigegeben.', 403, 'access_denied')
-    grant = signer(service.settings).dumps(dict(owner=str(service.owner_id), tenant=config.tenant_id,
+    grant = signer(service.settings).dumps(dict(owner=str(service.owner_id), tenant=config.tenant_id, epoch=owner.access_epoch,
         client=config.client_id, filename=filename, size=size_bytes, sha256=sha256,
         key=idempotency_key, language=language, speakers=speakers, model=model))
     return dict(upload_url=service.settings.base_url + '/mcp-audio-upload',
@@ -56,7 +56,9 @@ def upload():
         raise ServiceError('Die Upload-Freigabe ist nicht mehr gültig.', 401, 'invalid_upload_grant')
     with sessions.begin() as db:
         owner = require_active_owner(db, owner_id)
-        if owner.tenant_id != config.tenant_id:
+        if grant.get('epoch') != owner.access_epoch:
+            raise ServiceError('Die Upload-Freigabe ist abgelaufen.', 401, 'invalid_upload_grant')
+        if not owner.entra or owner.entra.tenant_id != config.tenant_id:
             raise ServiceError('Der Benutzer ist nicht freigegeben.', 403, 'access_denied')
     if request.mimetype != 'application/octet-stream':
         raise ServiceError('Die Audiodatei als unveränderte Binärdaten senden.', 415)
@@ -76,8 +78,7 @@ def upload():
         service = JobService(settings, sessions, owner_id)
         job = service.upload(FileStorage(stream=stream, filename=grant['filename']),
             grant['language'], grant['speakers'], idempotency_key=grant['key'], source='mcp',
-            # Grants issued before model selection used the previous small default.
-            model=grant.get('model', 'small'))
+            model=grant.get('model', 'small'), grant_epoch=grant['epoch'])
     response = jsonify(job=service.serialize(job))
     response.status_code = 202
     response.headers['Cache-Control'] = 'no-store'

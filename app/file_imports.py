@@ -150,7 +150,7 @@ def process_import(settings, sessions, job, tick=lambda: None):
     def heartbeat():
         tick()
         with sessions.begin() as db:
-            active = db.scalar(select(User.active).where(User.id == job.owner_id))
+            active = db.scalar(select(User.available).where(User.id == job.owner_id))
             if not active:
                 raise ServiceError("Der Benutzer ist nicht freigegeben.", 403, "access_denied")
             updated = db.execute(update(Job).where(Job.id == job.id, Job.status == "importing",

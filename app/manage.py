@@ -1,15 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Local operator bootstrap; never accepts or prints a client secret on the command line."""
 import argparse
+import os
 import getpass
 import uuid
 
-from sqlalchemy import create_engine, delete, func, select, update
+from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.orm import sessionmaker
 
+from .accounts import invalidate_entra_configuration
 from .config import Settings
 from .m365_auth import M365Error, cipher, load_config
-from .models import ApiToken, BrowserSession, IntegrationConfig, Job, M365Connection, utcnow
+from .models import IntegrationConfig, Job
 
 
 def configure(settings, sessions, tenant, client, secret):
@@ -25,19 +27,35 @@ def configure(settings, sessions, tenant, client, secret):
     with sessions.begin() as db:
         db.merge(IntegrationConfig(id=1, tenant_id=tenant, client_id=client, secret_ciphertext=encrypted))
         if not old or old.tenant_id != tenant or old.client_id != client:
-            db.execute(update(ApiToken).values(revoked_at=utcnow()))
-            db.execute(delete(BrowserSession))
-            db.execute(update(M365Connection).values(cache_ciphertext=None))
+            invalidate_entra_configuration(db)
 
 
 def main():
     parser = argparse.ArgumentParser(description='Lokale Verwaltung von Audio-zu-Text')
-    parser.add_argument('command', choices=['configure-entra', 'status'])
+    parser.add_argument('command', choices=['configure-entra', 'status', 'check-entra-upgrade', 'initialize-auth', 'reissue-local-admin'])
     args = parser.parse_args()
     settings = Settings.from_env()
     engine = create_engine(settings.database_url)
     sessions = sessionmaker(engine)
     try:
+        if args.command in {"initialize-auth", "reissue-local-admin"}:
+            from .local_credentials import bootstrap_admin
+            bootstrap_admin(settings, sessions, os.environ.get("LOCAL_ADMIN_USERNAME", "admin"),
+                            os.environ.get("LOCAL_ADMIN_INITIAL_PASSWORD_FILE", ""),
+                            reissue=args.command == "reissue-local-admin")
+            return
+        if settings.auth_mode == "local" and args.command == "configure-entra":
+            raise ValueError("Diese Installation verwendet lokale Konten.")
+        if args.command == 'check-entra-upgrade':
+            from migrations.identity_preflight_007 import inspect_006, require_unambiguous
+            with engine.begin() as connection:
+                connection.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"))
+                invalid, duplicates, conflicts, legacy = inspect_006(connection)
+            print('Zu isolierende Microsoft-Dateiverbindungen:', ', '.join(map(str, conflicts)) or 'keine')
+            print('Unzugeordnete Bestandsaufnahmen:', legacy)
+            require_unambiguous(invalid, duplicates)
+            print('Alle Entra-Kontozuordnungen sind eindeutig.')
+            return
         if args.command == 'configure-entra':
             print('Single-Tenant-Entra-App einrichten. IDs wechseln beendet bestehende Sitzungen.')
             tenant = input('Verzeichnis-ID (Mandant): ')

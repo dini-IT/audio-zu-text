@@ -118,7 +118,7 @@ def dispatch_next(settings, sessions):
             return False
         job = db.get(Job, event.job_id)
         owner = db.get(User, job.owner_id)
-        if not owner or not owner.active:
+        if not owner or not owner.available:
             event.status = "cancelled"
             return True
         event.attempts += 1

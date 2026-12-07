@@ -2,6 +2,7 @@
 name: noscribe-web
 
 x-environment: &environment
+  AUTH_MODE: ${AUTH_MODE:-m365}
   POSTGRES_HOST: db
   POSTGRES_DB: noscribe
   POSTGRES_USER: noscribe
@@ -47,11 +48,17 @@ services:
     restart: unless-stopped
 
   migrate:
+    user: ${LOCAL_BOOTSTRAP_USER:-1000:1000}
     build:
       context: .
       target: web
-    environment: *environment
-    command: [alembic, upgrade, head]
+    environment:
+      <<: *environment
+      LOCAL_ADMIN_USERNAME: ${LOCAL_ADMIN_USERNAME:-admin}
+      LOCAL_ADMIN_INITIAL_PASSWORD_FILE: ${LOCAL_ADMIN_INITIAL_PASSWORD_FILE:-/run/audio-bootstrap/admin-initial-password}
+    volumes:
+      - ${LOCAL_BOOTSTRAP_DIR:-./private/bootstrap}:/run/audio-bootstrap:ro
+    command: [sh, -ec, "alembic upgrade head && python -m app.manage initialize-auth"]
     depends_on:
       db:
         condition: service_healthy

@@ -9,13 +9,15 @@ import msal
 import requests
 from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from itsdangerous import BadSignature, URLSafeTimedSerializer
-from sqlalchemy import delete, select, update
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from .graph import GraphClient, audio_metadata, identifier, safe_cloud_url
+from .accounts import invalidate_entra_configuration, tenant_accounts
 from .auth import current_user, identity_from_claims, require_admin
 from .m365_auth import M365Error, SCOPES, access_token, cipher, load_config, make_msal
-from .models import ApiToken, BrowserSession, IntegrationConfig, Job, M365Connection, utcnow
+from .models import IntegrationConfig, Job, M365Connection, User, utcnow
+from .services import require_active_owner
 from .storage import ALLOWED_EXTENSIONS
 
 bp = Blueprint('m365', __name__, url_prefix='/m365')
@@ -28,7 +30,7 @@ def dependencies():
 def current_connection():
     settings, sessions = dependencies()
     user = current_user()
-    if not user:
+    if not user or not user.entra:
         return None
     try:
         config = load_config(settings, sessions)
@@ -36,8 +38,8 @@ def current_connection():
         return None
     with sessions() as db:
         return db.scalar(select(M365Connection).where(
-            M365Connection.owner_id == user.id, M365Connection.tenant_id == user.tenant_id,
-            M365Connection.object_id == user.object_id, M365Connection.client_id == config.client_id,
+            M365Connection.owner_id == user.id, M365Connection.tenant_id == user.entra.tenant_id,
+            M365Connection.object_id == user.entra.object_id, M365Connection.client_id == config.client_id,
             M365Connection.cache_ciphertext.is_not(None)))
 
 
@@ -95,9 +97,7 @@ def settings_page():
             db.merge(IntegrationConfig(id=1, tenant_id=tenant, client_id=client, secret_ciphertext=encrypted))
             changed = not config or config.tenant_id != tenant or config.client_id != client
             if changed:
-                db.execute(update(ApiToken).values(revoked_at=utcnow()))
-                db.execute(delete(BrowserSession))
-                db.execute(update(M365Connection).values(cache_ciphertext=None))
+                invalidate_entra_configuration(db)
         if changed:
             session.clear()
         session.pop('graph_flow', None)
@@ -143,7 +143,7 @@ def callback():
     if not result.get('access_token'):
         raise M365Error('Microsoft hat die Anmeldung nicht freigegeben. Prüfe Konto und Leseberechtigungen.', 401)
     tenant, object_id, _, _ = identity_from_claims(claims, config, require_role=False)
-    if (tenant, object_id) != (current_user().tenant_id, current_user().object_id):
+    if (tenant, object_id) != (current_user().entra.tenant_id, current_user().entra.object_id):
         raise M365Error('Bitte verwende dasselbe Microsoft-Konto wie bei deiner Anmeldung in der Anwendung.', 403)
     account = next((a for a in client.get_accounts() if a.get('local_account_id') == object_id
                     and a.get('realm') == config.tenant_id), None)
@@ -154,9 +154,20 @@ def callback():
                   username=account.get('username', '')[:255], home_account_id=account['home_account_id'],
                   cache_ciphertext=cipher(settings).encrypt(cache.serialize().encode()).decode(), connected_at=utcnow())
     with sessions.begin() as db:
+        owner = db.scalar(tenant_accounts(tenant).where(User.id == current_user().id, User.available).with_for_update(of=User))
+        if not owner or not owner.available or (owner.access_reset_at and pending['created'] <= owner.access_reset_at.timestamp()):
+            raise M365Error('Diese Freigabe ist abgelaufen.', 403)
         stmt = insert(M365Connection).values(**values)
-        db.execute(stmt.on_conflict_do_update(constraint='uq_m365_account',
-            set_={k: v for k, v in values.items() if k not in ('id', 'tenant_id', 'object_id', 'client_id')}).returning(M365Connection.id))
+        saved = db.scalar(stmt.on_conflict_do_update(constraint='uq_m365_account',
+            set_={k: v for k, v in values.items() if k not in ('id', 'owner_id', 'tenant_id', 'object_id', 'client_id')},
+            where=M365Connection.owner_id == owner.id).returning(M365Connection.id))
+        if saved is None:
+            conflict = db.scalar(update(M365Connection).where(M365Connection.tenant_id == tenant,
+                M365Connection.object_id == object_id, M365Connection.client_id == config.client_id)
+                .values(cache_ciphertext=None).returning(M365Connection.id))
+            current_app.logger.warning('Eigentümerkonflikt bei Microsoft-Dateiverbindung %s', conflict)
+    if saved is None:
+        raise M365Error('Die Dateiverbindung ist gesperrt. Bitte die Zuordnung durch den Betreiber prüfen lassen.', 409)
     session.rotate()
     flash('Dein Microsoft-Konto ist verbunden.', 'success')
     return redirect(url_for('m365.browser'), code=303)
@@ -270,6 +281,7 @@ def enqueue():
                 source_path=item.get('parentReference', {}).get('path'), request_key=key))
     results = []
     with sessions.begin() as db:
+        require_active_owner(db, current_user().id)
         for values in jobs:
             inserted = db.scalar(insert(Job).values(**values).on_conflict_do_nothing(
                 index_elements=[Job.request_key]).returning(Job.id))

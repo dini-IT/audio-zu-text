@@ -19,6 +19,7 @@ separat massgebend. Das Repository enthält keine Modellgewichte.
 | [m3u8](https://github.com/globocom/m3u8) | Lesen der HLS-Medienlisten für den segmentweisen HTTPS-Abruf. |
 | [FFmpeg](https://ffmpeg.org/legal.html), PyAV, PyTorch / Torchaudio / TorchCodec | Audioverarbeitung und ML-Laufzeit. Die Bedingungen hängen teilweise vom konkreten Build ab. |
 | [Swagger UI](https://github.com/swagger-api/swagger-ui) | Lokal eingebundene API-Dokumentation. Version, Paket-Prüfsumme, LICENSE und NOTICE liegen in `app/static/vendor/swagger-ui/`. |
+| [Segno](https://github.com/heuer/segno) | Erzeugt den QR-Code für die lokale MFA-Einrichtung auf dem Server. BSD-3-Clause, Lizenztext im installierten Python-Paket. |
 | Flask, SQLAlchemy, Alembic, MSAL, MCP SDK und weitere Python-Pakete | Fixierte direkte Versionen in `requirements*.txt`; jeweilige Lizenzinformationen in den installierten Paketen. |
 | PostgreSQL und Caddy | Eigenständige Containerdienste mit eigenen Lizenzen. |
 

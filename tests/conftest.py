@@ -14,7 +14,7 @@ from sqlalchemy import text
 from app import create_app
 from app.config import Settings
 from app.m365_auth import cipher
-from app.models import IntegrationConfig, RetentionSettings, User
+from app.models import EntraIdentity, IntegrationConfig, RetentionSettings, User
 
 TENANT = '11111111-1111-1111-1111-111111111111'
 CLIENT = '22222222-2222-2222-2222-222222222222'
@@ -24,7 +24,7 @@ OBJECT = '33333333-3333-3333-3333-333333333333'
 def sign_in(client, user, base_url=None):
     options = {'base_url': base_url} if base_url else {}
     with client.session_transaction(**options) as browser:
-        browser.update(user_id=str(user.id), auth_tenant=user.tenant_id,
+        browser.update(user_id=str(user.id), auth_tenant=user.entra.tenant_id,
                        auth_client=CLIENT, auth_until=time.time() + 3600)
     return client
 
@@ -44,12 +44,12 @@ def app(tmp_path):
     app = create_app(settings)
     app.config["TESTING"] = True
     with app.extensions["db_engine"].begin() as connection:
-        connection.execute(text("TRUNCATE TABLE webhook_deliveries, api_tokens, transcripts, jobs, workers, browser_sessions, m365_connections, integration_config, audit_events, users, retention_settings"))
+        connection.execute(text("TRUNCATE TABLE webhook_deliveries, api_tokens, transcripts, jobs, workers, browser_sessions, m365_connections, integration_config, audit_events, login_throttle, local_credentials, entra_login_denials, entra_identities, users, retention_settings"))
     with app.extensions['sessions'].begin() as db:
         db.add(RetentionSettings(id=1))
         db.add(IntegrationConfig(id=1, tenant_id=TENANT, client_id=CLIENT,
                                  secret_ciphertext=cipher(settings).encrypt(b'initial-test-secret').decode()))
-        user = User(tenant_id=TENANT, object_id=OBJECT, display_name='Test Person',
+        user = User(entra=EntraIdentity(tenant_id=TENANT, object_id=OBJECT), display_name='Test Person',
                     username='person@example.test', role='admin')
         db.add(user)
         db.flush()

@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT_FILES = {
     '.dockerignore', '.editorconfig', '.env.example', '.gitignore',
     'Dockerfile', 'compose.yaml', 'compose.test.yaml', 'alembic.ini', 'start.sh',
-    'README.md', 'LICENSE', 'LICENSING.md', 'THIRD_PARTY_NOTICES.md',
+    'README.md', 'GLOSSARY.md', 'LICENSE', 'LICENSING.md', 'THIRD_PARTY_NOTICES.md',
     'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'VERSION', 'VERSION.license',
     'requirements.txt', 'requirements-cpu.txt', 'requirements-mcp.txt', 'requirements-worker.txt',
 }

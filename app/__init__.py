@@ -2,6 +2,7 @@
 from io import BytesIO
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, url_for
 from flask_wtf.csrf import CSRFError, CSRFProtect
@@ -12,8 +13,10 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
 
 from .config import Settings
-from .models import Job, Transcript, Worker, utcnow
+from .models import SCHEMA_REVISION, Job, Transcript, Worker, utcnow
 from .m365_routes import bp as m365_blueprint
+from .local_auth import bp as local_blueprint
+from .local_credentials import hash_password
 from .auth import bp as auth_blueprint, current_user, install_guard, visibility
 from .admin import bp as admin_blueprint
 from .sessions import DatabaseSessionInterface
@@ -22,7 +25,7 @@ from .uploads import LANGUAGES, SPEAKERS, save_upload
 from .api import bp as api_blueprint
 from .api_tokens import bp as api_keys_blueprint
 from .api_docs import bp as api_docs_blueprint
-from .services import JobService, ServiceError
+from .services import JobService, ServiceError, require_active_owner
 from .youtube import create_youtube_job
 from .mcp_settings import bp as mcp_settings_blueprint
 from .local_uploads import bp as local_uploads_blueprint
@@ -56,6 +59,13 @@ def create_app(settings=None):
     sessions = sessionmaker(engine, expire_on_commit=False)
     app.extensions.update(db_engine=engine, sessions=sessions, settings=settings)
     app.session_interface = DatabaseSessionInterface(sessions, settings.secret_key)
+    if settings.auth_mode == "local":
+        import secrets
+        origin = urlsplit(settings.base_url)
+        port = origin.port or (443 if origin.scheme == "https" else 80)
+        app.config["SESSION_COOKIE_NAME"] = f"audio_local_{port}"
+        app.extensions["local_dummy_hash"] = hash_password(settings, secrets.token_urlsafe(24))
+    app.register_blueprint(local_blueprint)
     app.register_blueprint(auth_blueprint)
     app.register_blueprint(admin_blueprint)
     app.register_blueprint(m365_blueprint)
@@ -100,7 +110,7 @@ def create_app(settings=None):
 
     @app.context_processor
     def shared_context():
-        return dict(branding=settings.branding, languages=LANGUAGES, speakers=SPEAKERS, statuses=STATUSES,
+        return dict(local_mode=settings.auth_mode == "local", branding=settings.branding, languages=LANGUAGES, speakers=SPEAKERS, statuses=STATUSES,
                     max_upload_mb=settings.max_upload_mb, model=settings.model, current_user=current_user(),
                     is_admin=bool(current_user() and current_user().role == 'admin'))
 
@@ -145,7 +155,8 @@ def create_app(settings=None):
     def health():
         try:
             with engine.connect() as connection:
-                connection.execute(text("SELECT 1 FROM alembic_version"))
+                if connection.scalar(text("SELECT version_num FROM alembic_version")) != SCHEMA_REVISION:
+                    return jsonify(status="unavailable"), 503
         except Exception:
             return jsonify(status="unavailable"), 503
         return jsonify(status="ok")
@@ -223,6 +234,7 @@ def create_app(settings=None):
     @app.post("/jobs/<uuid:job_id>/retry")
     def retry(job_id):
         with sessions.begin() as session:
+            require_active_owner(session, current_user().id)
             job = session.scalar(select(Job).where(Job.id == job_id, visibility()).with_for_update())
             if job is None:
                 abort(404)
