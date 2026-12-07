@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## 0.6.0 – 7. Dezember 2026
+
+- Administratoren können die Konten der Installation nach Namen oder Benutzernamen suchen. Die Übersicht zeigt 25 Konten pro Seite, ihre Rolle, den Zugriffsstatus und die letzte Webanmeldung. [Release-Notizen und Upgrade](docs/release-0.6.0.md)
+
 ## 0.5.0 – 7. Dezember 2026
 
 - Neue Installationen können lokale Konten mit Passwort und Authenticator verwenden.

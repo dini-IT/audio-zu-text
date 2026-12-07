@@ -4,9 +4,9 @@
 Selbst gehostete Transkription mit **noScribe**, Webanmeldung über Microsoft Entra oder lokale Konten,
 Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server verarbeitet.
 
-**Version 0.5.0** führt lokale Benutzerkonten mit Passwort und Authenticator ein.
-Bestehende M365-Installationen behalten ihre Konten, Aufnahmen und gültigen Anmeldedaten.
-[Release-Notizen und Upgrade](docs/release-0.5.0.md)
+**Version 0.6.0** ergänzt eine durchsuchbare Benutzerübersicht für Administratoren.
+Sie zeigt Rolle, Zugriffsstatus und letzte Webanmeldung für die Konten der Installation.
+[Release-Notizen und Upgrade](docs/release-0.6.0.md)
 
 ## Funktionen
 
@@ -18,6 +18,7 @@ Bestehende M365-Installationen behalten ihre Konten, Aufnahmen und gültigen Anm
 - Neutraler Auftritt; eigener Name, Untertitel, Logo und Farben konfigurierbar.
 - TXT- und HTML-Export, Sprachauswahl und optionale Sprechererkennung.
 - Persönliche Benutzerbereiche mit den Rollen `Audio.User` und `Audio.Admin`.
+- Unter **Administration** sehen Administratoren die Konten der Installation, ihre Rolle, ihren Zugangsstatus und die letzte Webanmeldung. Die Übersicht lässt sich nach Name oder Benutzername durchsuchen. Im M365-Modus erscheinen Konten nach ihrer ersten erfolgreichen Anmeldung im konfigurierten Mandanten.
 - Import aus OneDrive und SharePoint. YouTube-Videos und Livestreams lassen sich über die Weboberfläche, die [REST-API](docs/api.md#youtube-video-oder-livestream-einreichen) und [MCP](docs/mcp.md#youtube-link-transkribieren) transkribieren. Bei laufenden Streams ist eine Live-Vorschau wählbar.
 - REST-API mit persönlichen Tokens und signierten Webhooks.
 - MCP-Werkzeuge für authentifizierte KI-Clients, inklusive lokaler Dateiübertragung.
@@ -51,7 +52,7 @@ die [Trixie-Upgrade-Anleitung](docs/upgrading-trixie.md) beachten.
 Für eine frische Installation mit lokalen Konten den Release auschecken und starten.
 
 ```sh
-git clone --branch v0.5.0 https://github.com/dini-IT/audio-zu-text.git
+git clone --branch v0.6.0 https://github.com/dini-IT/audio-zu-text.git
 cd audio-zu-text
 AUTH_MODE=local ./start.sh
 ```
@@ -70,10 +71,10 @@ und [Anleitung für den ersten Login](docs/getting-started.md#lokalen-admin-einr
 
 ### Neuinstallation mit Microsoft Entra
 
-1. Version 0.5.0 klonen und mit Entra-Anmeldung starten.
+1. Version 0.6.0 klonen und mit Entra-Anmeldung starten.
 
    ```sh
-   git clone --branch v0.5.0 https://github.com/dini-IT/audio-zu-text.git
+   git clone --branch v0.6.0 https://github.com/dini-IT/audio-zu-text.git
    cd audio-zu-text
    AUTH_MODE=m365 ./start.sh
    ```

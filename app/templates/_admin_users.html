@@ -1,0 +1,53 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% from "_icons.html" import icon %}
+<section class="upload-panel settings-panel" aria-labelledby="accounts-title">
+  <div class="list-heading">
+    <h2 id="accounts-title">{{ 'Suchergebnisse' if search else 'Alle Konten' }} <span class="count">{{ count }}</span></h2>
+    <form class="list-controls" method="get" action="{{ url_for('admin.index') }}" role="search" aria-label="Benutzer suchen">
+      <label class="search">{{ icon('search') }}<input type="search" name="q" value="{{ search }}" maxlength="255"
+             aria-label="Name oder Benutzername" placeholder="Name oder Benutzername"></label>
+      <button class="button small" type="submit">Suchen</button>
+      {% if search %}<a class="text-link" href="{{ url_for('admin.index') }}">Suche zurücksetzen</a>{% endif %}
+    </form>
+  </div>
+  {% if users %}
+  <div class="table-scroll" role="region" aria-labelledby="accounts-title" tabindex="0">
+    <table class="users-table">
+      <thead><tr>
+        <th scope="col">Konto</th><th scope="col">Rolle</th><th scope="col">Zugang</th>
+        <th scope="col">Erstellt (UTC)</th><th scope="col">Letzte Webanmeldung (UTC)</th><th scope="col">Aktion</th>
+      </tr></thead>
+      <tbody>
+        {% for user in users %}
+        <tr>
+          <td><strong>{{ user.display_name or user.username }}</strong>
+            {% if user.username and user.username != user.display_name %}<div>{{ user.username }}</div>{% endif %}
+            {% if not local_mode %}<details class="quiet"><summary>Entra-Objekt-ID</summary><code>{{ user.entra.object_id }}</code></details>{% endif %}
+          </td>
+          <td>{{ 'Administrator' if user.role == 'admin' else 'Benutzer' }}</td>
+          <td>{% if not user.active %}Manuell gesperrt{% elif not local_mode and user.entra.revoked %}Entra-Freigabe entzogen{% else %}Aktiv{% endif %}</td>
+          <td>{{ user.created_at.strftime('%d.%m.%Y') }}</td>
+          <td>{{ user.last_login_at.strftime('%d.%m.%Y %H:%M') if user.last_login_at else 'Noch nie' }}</td>
+          <td>{% if user.id == current_user.id %}Dein Konto{% else %}
+            <form method="post" action="{{ url_for('admin.access', user_id=user.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="active" value="{{ 'false' if user.active else 'true' }}">
+              {% if search %}<input type="hidden" name="q" value="{{ search }}">{% endif %}
+              {% if page > 1 %}<input type="hidden" name="page" value="{{ page }}">{% endif %}
+              <button class="button small" type="submit">{{ 'Sperren' if user.active else 'Freigeben' }}</button>
+            </form>
+          {% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pages > 1 %}
+  <nav class="pagination" aria-label="Seiten der Benutzerübersicht">
+    {% if page > 1 %}<a class="button small" rel="prev" href="{{ url_for('admin.index', page=page-1, q=search or none) }}">Zurück</a>{% endif %}
+    <span>Seite {{ page }} von {{ pages }}</span>
+    {% if page < pages %}<a class="button small" rel="next" href="{{ url_for('admin.index', page=page+1, q=search or none) }}">Weiter</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}<p role="status">Keine Konten gefunden.</p>{% endif %}
+</section>
