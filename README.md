@@ -18,6 +18,7 @@ Bestehende M365-Installationen behalten ihre Konten, Aufnahmen und gültigen Anm
 - Neutraler Auftritt; eigener Name, Untertitel, Logo und Farben konfigurierbar.
 - TXT- und HTML-Export, Sprachauswahl und optionale Sprechererkennung.
 - Persönliche Benutzerbereiche mit den Rollen `Audio.User` und `Audio.Admin`.
+- Unter **Administration** sehen Administratoren die Konten der Installation, ihre Rolle, ihren Zugangsstatus und die letzte Webanmeldung. Die Übersicht lässt sich nach Name oder Benutzername durchsuchen. Im M365-Modus erscheinen Konten nach ihrer ersten erfolgreichen Anmeldung im konfigurierten Mandanten.
 - Import aus OneDrive und SharePoint. YouTube-Videos und Livestreams lassen sich über die Weboberfläche, die [REST-API](docs/api.md#youtube-video-oder-livestream-einreichen) und [MCP](docs/mcp.md#youtube-link-transkribieren) transkribieren. Bei laufenden Streams ist eine Live-Vorschau wählbar.
 - REST-API mit persönlichen Tokens und signierten Webhooks.
 - MCP-Werkzeuge für authentifizierte KI-Clients, inklusive lokaler Dateiübertragung.

@@ -258,6 +258,29 @@ def test_admin_block_clears_sessions_tokens_and_records_action(app, client, toke
     assert other.get('/api/jobs').status_code == 401  # Fresh Entra login required.
 
 
+def test_admin_overview_search_pages_and_scope(app, client):
+    with app.extensions['sessions'].begin() as db:
+        for i in range(26):
+            db.add(User(display_name=f'Konto {i:02d}', username=f'team_{i:02d}@example.test',
+                        entra=EntraIdentity(tenant_id=TENANT, object_id=str(uuid.uuid4()), revoked=i == 3),
+                        active=i != 4))
+        db.add(User(display_name='Fremder Mandant', username='team_fremd@example.test',
+                    entra=EntraIdentity(tenant_id=str(uuid.uuid4()), object_id=str(uuid.uuid4()))))
+        db.add(User(display_name='Ohne Entra', username='team_falsch'))
+    first = client.get('/admin/users', query_string={'q': 'TEAM_'}).text
+    assert 'Seite 1 von 2' in first and 'team_00@example.test' in first and 'team_25@example.test' not in first
+    assert 'Entra-Freigabe entzogen' in first and 'Manuell gesperrt' in first
+    assert 'team_fremd' not in first and 'team_falsch' not in first
+    following = re.search(r'rel="next" href="([^"]+)"', first).group(1).replace('&amp;', '&')
+    second = client.get(following).text
+    assert 'Seite 2 von 2' in second and 'team_25@example.test' in second and 'team_00@example.test' not in second
+    assert 'Konto 25' in client.get('/admin/users?q=Konto+25').text
+    assert 'Keine Konten gefunden' in client.get('/admin/users', query_string={'q': '%'}).text
+    signed_out = app.test_client()
+    assert signed_out.get('/admin/users').status_code == 303
+    assert sign_in(signed_out, new_user(app)).get('/admin/users').status_code == 403
+
+
 def test_legacy_claim_is_explicit_atomic_and_does_not_reassign_owned_jobs(app, client, token, upload):
     upload('Already owned.wav')
     other = new_user(app)

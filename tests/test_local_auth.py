@@ -128,6 +128,8 @@ def test_local_owners_and_password_reset(local_site, audio_bytes):
         response = submit(admin, "/auth/local/users", username=name)
         assert response.status_code == 201
         initial = re.search(r'<pre class="api-secret">([^<]+)</pre>', response.text).group(1)
+        listing = admin.get('/admin/users', query_string={'q': name.lower()}).text
+        assert name in listing and 'Noch nie' in listing and initial not in listing
         client = site.test_client()
         _, codes = onboard(client, name.lower(), initial)
         users.append((client, codes))
@@ -142,6 +144,9 @@ def test_local_owners_and_password_reset(local_site, audio_bytes):
         assert other.get("/api/jobs").json["total"] == 0
     assert owner.get(job+"/files/audio").data == audio_bytes
     assert owner.get("/admin/").status_code == 403
+    assert owner.get("/admin/users").status_code == 403
+    listing = admin.get("/admin/users").text
+    assert 'Anna' in listing and 'Bea' in listing and 'privat.wav' not in listing
     assert admin.post("/admin/legacy/claim").status_code == 404
     token_page = submit(owner, "/settings/api", name="Private", days="1")
     raw = re.search(r'<pre class="api-secret">([^<]+)</pre>', token_page.text).group(1)
