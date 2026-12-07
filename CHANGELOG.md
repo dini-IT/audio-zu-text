@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
-## In Entwicklung
+## 0.5.0 – 7. Dezember 2026
 
 - Neue Installationen können lokale Konten mit Passwort und Authenticator verwenden.
   Der erste lokale Admin richtet MFA per QR-Code oder Einrichtungsschlüssel ein.
   Bestehende M365-Konten behalten beim Upgrade ihre Aufnahmen, gültigen Sitzungen
-  und persönlichen Tokens.
+  und persönlichen Tokens. [Release-Notizen und Upgrade](docs/release-0.5.0.md)
 
 ## 0.4.0 – 7. Dezember 2026
 

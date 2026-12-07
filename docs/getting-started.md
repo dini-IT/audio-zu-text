@@ -24,7 +24,7 @@ openssl version
 ## 2. Audio-zu-Text starten
 
 ```sh
-git clone --branch v0.4.0 https://github.com/dini-IT/audio-zu-text.git
+git clone --branch v0.5.0 https://github.com/dini-IT/audio-zu-text.git
 cd audio-zu-text
 ./start.sh
 ```
@@ -67,9 +67,8 @@ einrichten; alle folgenden Callback-Adressen müssen diese tatsächliche Domain 
 
 ## Lokalen Admin einrichten
 
-Diese Option gehört zum Entwicklungsstand für v0.5.0. Im Checkout des
-Feature-Branches auf einer frischen Installation `AUTH_MODE=local ./start.sh`
-ausführen. Für einen Parallelbetrieb eigene Ports, Datenverzeichnisse,
+Bei einer Neuinstallation im Startdialog `local` wählen oder das Startskript
+direkt mit `AUTH_MODE=local ./start.sh` aufrufen. Für einen Parallelbetrieb eigene Ports, Datenverzeichnisse,
 Compose-Projektnamen und Schlüssel verwenden.
 
 1. Die HTTPS-Adresse der Installation öffnen. Mit `admin` oder dem konfigurierten
@@ -199,4 +198,4 @@ Vor einem breiteren Einsatz eine Sicherung samt Wiederherstellung prüfen.
 | `.env`-Änderung wird nicht übernommen | `docker compose up -d` ausführen; `restart` allein reicht nicht |
 
 Nur Protokolle ohne Tokens, Schlüssel, Aufnahmen oder Transkriptinhalte weitergeben.
-Die [Release-Notizen](release-0.4.0.md) beschreiben die Änderungen und das Upgrade.
+Die [Release-Notizen](release-0.5.0.md) beschreiben die Änderungen und das Upgrade.

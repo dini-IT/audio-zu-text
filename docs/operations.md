@@ -132,8 +132,12 @@ Bereits laufende ältere Installationen erhalten diese Funktion erst nach einem
 geprüften Update. Die Veröffentlichung eines neuen GitHub-Releases aktualisiert
 keine vorhandene Installation automatisch.
 
-## Upgrade von Schema 006 auf 007
+<a id="upgrade-von-schema-006-auf-007"></a>
 
+## Upgrade von Schema 006 auf 008
+
+Migration `007` trennt die Entra-Anmeldeidentität vom Benutzerkonto. Migration
+`008` speichert die Anmeldeart der bestehenden Installation als `m365`.
 Die Entra-Anmeldung verwendet weiterhin Mandanten-ID und Objekt-ID. Konten,
 Aufträge, Aufbewahrungsfristen und Dateipfade behalten ihre bisherigen IDs.
 Eine Änderung der E-Mail-Adresse wirkt sich nur auf die Anzeige aus.

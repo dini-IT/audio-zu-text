@@ -4,8 +4,9 @@
 Selbst gehostete Transkription mit **noScribe**, Webanmeldung über Microsoft Entra oder lokale Konten,
 Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server verarbeitet.
 
-**Version 0.4.0** ermöglicht YouTube-Transkriptionen über die REST-API. REST und MCP können denselben Auftrag einreichen und abrufen.
-[Release-Notizen und Upgrade](docs/release-0.4.0.md)
+**Version 0.5.0** führt lokale Benutzerkonten mit Passwort und Authenticator ein.
+Bestehende M365-Installationen behalten ihre Konten, Aufnahmen und gültigen Anmeldedaten.
+[Release-Notizen und Upgrade](docs/release-0.5.0.md)
 
 ## Funktionen
 
@@ -45,12 +46,12 @@ verfügbaren nativen Audio-Pakete.
 Beta 1 verwendet noch Bookworm; vor dem Wechsel bestehender Installationen
 die [Trixie-Upgrade-Anleitung](docs/upgrading-trixie.md) beachten.
 
-### Lokale Konten im Entwicklungsstand für v0.5.0
+### Neuinstallation mit lokalen Konten
 
-Für eine frische Installation mit lokalen Konten diesen Branch auschecken und starten.
+Für eine frische Installation mit lokalen Konten den Release auschecken und starten.
 
 ```sh
-git clone --branch codex/local-user-auth https://github.com/dini-IT/audio-zu-text.git
+git clone --branch v0.5.0 https://github.com/dini-IT/audio-zu-text.git
 cd audio-zu-text
 AUTH_MODE=local ./start.sh
 ```
@@ -67,14 +68,14 @@ REST-API mit persönlichen Tokens zur Verfügung. Microsoft-Dateiimport und MCP
 verwenden die Entra-Anmeldung. [Anmeldeparameter](#anmeldeart-und-lokale-konten)
 und [Anleitung für den ersten Login](docs/getting-started.md#lokalen-admin-einrichten).
 
-### Stabile Version mit Microsoft Entra
+### Neuinstallation mit Microsoft Entra
 
-1. Version 0.4.0 klonen und starten.
+1. Version 0.5.0 klonen und mit Entra-Anmeldung starten.
 
    ```sh
-   git clone --branch v0.4.0 https://github.com/dini-IT/audio-zu-text.git
+   git clone --branch v0.5.0 https://github.com/dini-IT/audio-zu-text.git
    cd audio-zu-text
-   ./start.sh
+   AUTH_MODE=m365 ./start.sh
    ```
 
    Das Skript erzeugt `.env` mit zufälligen Geheimnissen sowie ein lokales Zertifikat.
