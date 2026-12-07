@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Versioned bearer API; browser sessions never authenticate these routes."""
 from flask import Blueprint, abort, current_app, jsonify, request
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from .auth import current_user, dependencies
 from .services import JobService
@@ -8,6 +9,7 @@ from .m365_auth import decrypt
 from .uploads import save_upload
 from .webhooks import prepare_webhook
 from .api_docs import specification_data
+from .youtube import create_youtube_job
 
 bp = Blueprint("api_v1", __name__, url_prefix="/api/v1")
 
@@ -22,6 +24,11 @@ def owned_job(job_id):
 
 def serialize(job):
     return service().serialize(job)
+
+
+def accepted_job(job, **extra):
+    view = serialize(job)
+    return jsonify(job=view, **extra), 202, {"Location": view["status_url"]}
 
 
 @bp.get("/me")
@@ -49,13 +56,29 @@ def create_job():
                       request.form.get("language", "auto"), request.form.get("speakers", "none"),
                       idempotency_key=request.headers.get("Idempotency-Key"),
                       fingerprint_extra=[url, supplied_secret], **extra)
-    result = {"job": serialize(job)}
     if secret:
-        result["webhook_signing_secret"] = decrypt(settings, job.webhook_secret_ciphertext)
-    response = jsonify(result)
-    response.status_code = 202
-    response.headers["Location"] = result["job"]["status_url"]
-    return response
+        return accepted_job(job, webhook_signing_secret=decrypt(settings, job.webhook_secret_ciphertext))
+    return accepted_job(job)
+
+
+@bp.post("/jobs/youtube")
+def submit_youtube():
+    # This route accepts a link and options, so it needs much less space than an audio upload.
+    request.max_content_length = min(request.max_content_length, 16 * 1024)
+    try:
+        payload = request.get_json()
+    except RequestEntityTooLarge:
+        return jsonify(error="Die JSON-Anfrage für den YouTube-Auftrag ist zu gross."), 413
+    except RecursionError:
+        abort(400, description="Ein flaches JSON-Objekt mit dem Feld url ist erforderlich.")
+    if not isinstance(payload, dict) or "url" not in payload:
+        abort(400, description="Ein JSON-Objekt mit dem Feld url ist erforderlich.")
+    if payload.keys() - {"url", "mode", "language", "speakers", "model"}:
+        abort(400, description="Erlaubte Felder sind url, mode, language, speakers und model.")
+    if not all(isinstance(value, str) for value in payload.values()):
+        abort(400, description="Die Werte für den YouTube-Auftrag müssen Zeichenketten sein.")
+    job = create_youtube_job(service(), idempotency_key=request.headers.get("Idempotency-Key"), **payload)
+    return accepted_job(job)
 
 
 @bp.get("/jobs")

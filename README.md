@@ -17,7 +17,7 @@ Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server ver
 - Neutraler Auftritt; eigener Name, Untertitel, Logo und Farben konfigurierbar.
 - TXT- und HTML-Export, Sprachauswahl und optionale Sprechererkennung.
 - Persönliche Benutzerbereiche mit den Rollen `Audio.User` und `Audio.Admin`.
-- Import aus OneDrive, SharePoint und per YouTube-Link. Bei einem laufenden Stream ist die Live-Vorschau wählbar.
+- Import aus OneDrive und SharePoint. YouTube-Videos und Livestreams lassen sich über die Weboberfläche, die [REST-API](docs/api.md#youtube-video-oder-livestream-einreichen) und [MCP](docs/mcp.md#youtube-link-transkribieren) transkribieren. Bei laufenden Streams ist eine Live-Vorschau wählbar.
 - REST-API mit persönlichen Tokens und signierten Webhooks.
 - MCP-Werkzeuge für authentifizierte KI-Clients, inklusive lokaler Dateiübertragung.
 

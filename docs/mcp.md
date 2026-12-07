@@ -43,6 +43,21 @@ fehlende Schätzgrundlage, nicht sofortiger Start; Zeitspannen nicht als feste
 Zusage darstellen. Fremde Aufträge bleiben bis auf ihren Einfluss auf Position
 und Wartezeit verborgen.
 
+### YouTube-Link transkribieren
+
+`transcribe_youtube` nimmt den Link direkt entgegen. Für eine deutschsprachige Predigt beispielsweise diese Werkzeugargumente mit dem gewünschten Videolink senden.
+
+```json
+{
+  "url": "https://youtu.be/AbCdEf_1234",
+  "idempotency_key": "sonntagspredigt-01",
+  "language": "de",
+  "model": "large-v3-turbo"
+}
+```
+
+Bei laufenden Übertragungen kann zusätzlich `"mode": "live_preview"` gewählt werden. Die Antwort enthält die Auftrags-ID und den Link zur Webansicht. Mit `get_transcription_status` den Fortschritt prüfen und bei `completed` den Text mit `get_transcript` abrufen. Beim Wechsel zwischen MCP und [REST-API](api.md#youtube-video-oder-livestream-einreichen) denselben Schlüssel und dieselben Optionen verwenden, um denselben Auftrag weiterzuführen.
+
 ### Modellwahl im MCP-Client
 
 Beide Upload-Werkzeuge akzeptieren `model="large-v3-turbo"` (Standard) oder

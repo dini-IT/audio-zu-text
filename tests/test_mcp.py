@@ -142,6 +142,30 @@ def test_real_http_sdk_tools_schema_owner_and_transcript(app):
         assert rpc(settings, raw, 'tools/list', Host='attacker.example').status_code == 400
 
 
+def test_youtube_submissions_are_shared_with_rest(app):
+    raw, _ = credential(app)
+    api = app.test_client()
+    auth = {'Authorization': 'Bearer ' + raw}
+    payload = {'url': 'https://youtu.be/AbCdEf_1234', 'model': 'small'}
+    first = api.post('/api/v1/jobs/youtube', json=payload, headers={**auth, 'Idempotency-Key': 'sermon'})
+    assert first.status_code == 202
+    with http_server(app) as settings:
+        def submit(key, **opts):
+            result = rpc(settings, raw, 'tools/call', {'name': 'transcribe_youtube',
+                         'arguments': {**payload, 'idempotency_key': key, **opts}}).json()['result']
+            assert not result.get('isError')
+            return result['structuredContent']['job']['id']
+
+        assert submit('sermon') == first.json['job']['id']
+        live_id = submit('live', mode='live_preview')
+        live = api.get('/api/v1/jobs/' + live_id, headers=auth)
+        assert live.status_code == 200 and live.json['job']['status'] == 'queued'
+        replay = api.post('/api/v1/jobs/youtube', json={**payload, 'mode': 'live_preview'},
+                          headers={**auth, 'Idempotency-Key': 'live'})
+        assert replay.status_code == 202 and replay.json['job']['id'] == live_id
+    assert api.get('/api/v1/jobs', headers=auth).json['total'] == 2
+
+
 def test_http_no_session_bypass_owner_isolation_and_revocation(app):
     first, _ = credential(app)
     job = create_import(app.extensions['settings'], app.extensions['sessions'], app.config['TEST_USER'].id,
