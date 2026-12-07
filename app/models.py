@@ -2,8 +2,12 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, Text, UniqueConstraint
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, Text, UniqueConstraint, Uuid
+from sqlalchemy.ext.hybrid import hybrid_property
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+SCHEMA_REVISION = "008"
 
 
 def utcnow():
@@ -16,12 +20,11 @@ class Base(DeclarativeBase):
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (UniqueConstraint("tenant_id", "object_id", name="uq_user_identity"),
-                     CheckConstraint("role IN ('user', 'admin')", name="user_role"),
+    __table_args__ = (CheckConstraint("role IN ('user', 'admin')", name="user_role"),
                      CheckConstraint("retention_days IS NULL OR retention_days BETWEEN 1 AND 3650", name="user_retention_days"))
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    tenant_id: Mapped[str] = mapped_column(String(36))
-    object_id: Mapped[str] = mapped_column(String(36))
+    entra: Mapped["EntraIdentity | None"] = relationship(lazy="selectin")
+    access_reset_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     display_name: Mapped[str] = mapped_column(String(255))
     username: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(16), default="user")
@@ -29,6 +32,62 @@ class User(Base):
     retention_days: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @property
+    def access_epoch(self):
+        return self.access_reset_at.isoformat() if self.access_reset_at else ""
+
+    @hybrid_property
+    def available(self):
+        return self.active and (self.entra is None or not self.entra.revoked)
+
+    @available.inplace.expression
+    @classmethod
+    def _available_expression(cls):
+        return cls.active.is_(True) & ~cls.entra.has(EntraIdentity.revoked.is_(True))
+
+
+class InstallationAuth(Base):
+    __tablename__ = "installation_auth"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    mode: Mapped[str] = mapped_column(String(8))
+
+
+class LocalCredential(Base):
+    __tablename__ = "local_credentials"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    login: Mapped[str] = mapped_column(String(64), unique=True)
+    password_hash: Mapped[str] = mapped_column(Text)
+    initial_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    totp_secret: Mapped[str | None] = mapped_column(Text)
+    last_step: Mapped[int] = mapped_column(BigInteger, default=-1)
+    recovery_hashes: Mapped[str | None] = mapped_column(Text)
+    bootstrap: Mapped[bool] = mapped_column(default=False)
+
+
+class LoginThrottle(Base):
+    __tablename__ = "login_throttle"
+    bucket: Mapped[str] = mapped_column(String(64), primary_key=True)
+    attempts: Mapped[int]
+    until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class EntraIdentity(Base):
+    __tablename__ = "entra_identities"
+    __table_args__ = (UniqueConstraint("tenant_id", "object_id", name="uq_entra_identity"),)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(Uuid(as_uuid=False))
+    object_id: Mapped[str] = mapped_column(Uuid(as_uuid=False))
+    revoked: Mapped[bool] = mapped_column(default=False, server_default="false")
+    role_restricted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class EntraLoginDenial(Base):
+    """Short-lived ordering record when a denied first login has no account yet."""
+    __tablename__ = "entra_login_denials"
+    tenant_id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True)
+    object_id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True)
+    denied_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
 class Job(Base):

@@ -10,7 +10,7 @@ Für den Betrieb auf einem Server gelten zusätzlich die
 
 Docker mit Compose v2 oder neuer, Python 3, OpenSSL und Internetzugang müssen
 vorhanden sein. Plane mindestens 8 GB Docker-RAM und mehrere GB freien Speicher
-ein; die Referenzinstallation nutzt 4 CPUs und 16 GiB RAM. Du benötigst einen
+ein; die Referenzinstallation nutzt 4 CPUs und 16 GiB RAM. Für den M365-Modus benötigst du einen
 Microsoft-Entra-Mandanten und die Berechtigung, eine eigene App samt Rollen
 und Benutzerzuweisungen einzurichten. Es gibt keinen anonymen Benutzerzugang.
 
@@ -24,7 +24,7 @@ openssl version
 ## 2. Audio-zu-Text starten
 
 ```sh
-git clone --branch v0.4.0 https://github.com/dini-IT/audio-zu-text.git
+git clone --branch v0.5.0 https://github.com/dini-IT/audio-zu-text.git
 cd audio-zu-text
 ./start.sh
 ```
@@ -64,6 +64,30 @@ Keine TLS-Prüfung abschalten.
 Wenn Browser und Docker auf verschiedenen Rechnern laufen, ist `127.0.0.1` nicht
 die Serveradresse. Dann zuerst [Serverdomain, DNS und HTTPS](installation.md)
 einrichten; alle folgenden Callback-Adressen müssen diese tatsächliche Domain verwenden.
+
+## Lokalen Admin einrichten
+
+Bei einer Neuinstallation im Startdialog `local` wählen oder das Startskript
+direkt mit `AUTH_MODE=local ./start.sh` aufrufen. Für einen Parallelbetrieb eigene Ports, Datenverzeichnisse,
+Compose-Projektnamen und Schlüssel verwenden.
+
+1. Die HTTPS-Adresse der Installation öffnen. Mit `admin` oder dem konfigurierten
+   `LOCAL_ADMIN_USERNAME` und dem Inhalt von `private/bootstrap/admin-initial-password`
+   anmelden. Die Secret-Datei sollte nur für den Betreiber lesbar sein.
+2. Ein eigenes Passwort mit 15 bis 128 Zeichen setzen und bestätigen.
+3. Den QR-Code mit der Authenticator-App scannen oder den Einrichtungsschlüssel als
+   zeitbasierten Eintrag manuell eingeben. Den sechsstelligen Code auf der Website bestätigen.
+4. Die acht Wiederherstellungscodes im Passwortmanager sichern und die Sicherung
+   bestätigen. Unter **Administration** lassen sich jetzt weitere Konten anlegen.
+   Bei der nächsten Admin-Anmeldung werden das eigene Passwort und TOTP verlangt.
+
+Nach dem Passwortwechsel wird die Initialdatei nicht mehr benötigt. Ein Neustart
+übernimmt das bestehende Konto. Falls das Initialpasswort vorher abläuft, als
+Betreiber eine neue Datei mit eigenem, zufälligem Passwort bereitstellen und
+`docker compose run --rm --no-deps migrate python -m app.manage reissue-local-admin`
+ausführen. Passwörter und Authenticator-Schlüssel gehören nicht in Tickets oder Logs.
+`.env` mit dem Installationsschlüssel separat und geschützt zusammen mit dem
+Datenbank-Backup aufbewahren. Für den ersten Upload weiter bei Abschnitt 5.
 
 ## 4. Microsoft-Anmeldung einrichten
 
@@ -174,4 +198,4 @@ Vor einem breiteren Einsatz eine Sicherung samt Wiederherstellung prüfen.
 | `.env`-Änderung wird nicht übernommen | `docker compose up -d` ausführen; `restart` allein reicht nicht |
 
 Nur Protokolle ohne Tokens, Schlüssel, Aufnahmen oder Transkriptinhalte weitergeben.
-Die [Release-Notizen](release-0.4.0.md) beschreiben die Änderungen und das Upgrade.
+Die [Release-Notizen](release-0.5.0.md) beschreiben die Änderungen und das Upgrade.

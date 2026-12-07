@@ -131,3 +131,47 @@ Quellcodeangebot. Ein fehlendes Archiv ergibt HTTP 503 und muss behoben werden.
 Bereits laufende ältere Installationen erhalten diese Funktion erst nach einem
 geprüften Update. Die Veröffentlichung eines neuen GitHub-Releases aktualisiert
 keine vorhandene Installation automatisch.
+
+<a id="upgrade-von-schema-006-auf-007"></a>
+
+## Upgrade von Schema 006 auf 008
+
+Migration `007` trennt die Entra-Anmeldeidentität vom Benutzerkonto. Migration
+`008` speichert die Anmeldeart der bestehenden Installation als `m365`.
+Die Entra-Anmeldung verwendet weiterhin Mandanten-ID und Objekt-ID. Konten,
+Aufträge, Aufbewahrungsfristen und Dateipfade behalten ihre bisherigen IDs.
+Eine Änderung der E-Mail-Adresse wirkt sich nur auf die Anzeige aus.
+
+1. Vom neuen Checkout aus die Vorprüfung gegen die Datenbank auf Stand 006
+   starten. Der Befehl liest den Bestand in einer schreibgeschützten Transaktion.
+
+   ```sh
+   docker compose build web
+   docker compose run --rm --no-deps web python -m app.manage check-entra-upgrade
+   ```
+
+2. Bei ungültigen oder mehrdeutigen Identitäten die gemeldeten Konto-IDs prüfen,
+   bevor das Update beginnt. Widerspricht nur eine Microsoft-Dateiverbindung dem
+   Eigentümer, verwirft die Migration deren gespeicherten Zugang. Nach Klärung
+   der Zuordnung verbindet die berechtigte Person ihr Microsoft-Konto erneut.
+3. Neue Aufträge pausieren, laufende Aufträge abschliessen lassen und alle
+   Schreibzugriffe stoppen. Datenbank, Aufnahmedaten und Konfigurationsschlüssel
+   gemeinsam sichern. Danach mit den neuen Images migrieren. Die Migration
+   wiederholt die Zuordnungsprüfung innerhalb ihrer Transaktion.
+4. Vor der Wiederfreigabe mit einer bestehenden Sitzung eine bekannte Aufnahme
+   öffnen und mit einem bestehenden persönlichen Token das Transkript abrufen.
+   Ein zweites Konto muss für dieselbe Auftrags-ID einen Fehler erhalten.
+   Abgelaufene Datei-Upload-Freigaben können mit demselben Idempotenzschlüssel
+   neu angefordert werden.
+5. Scheitert die Prüfung im Wartungsfenster, den gesicherten Stand mit den
+   bisherigen Images wiederherstellen. Sobald wieder Schreibzugriffe erlaubt
+   sind, zuerst die inzwischen entstandenen Daten sichern und abgleichen.
+
+Beim Mitarbeiteraustritt zuerst das Konto in der Administration von Audio-zu-Text
+sperren, anschliessend das Microsoft-Konto deaktivieren. Die Entra-Objekt-ID
+unterscheidet gleichnamige Konten. Die App prüft die Entra-Rollen bei der
+Webanmeldung. Eine manuelle Sperre wirkt auch dann, wenn sich die Person
+nach ihrem Austritt nie wieder anmeldet. Ein bestätigter Entzug
+beider App-Rollen beendet Sitzungen, persönliche Tokens, offene Upload-Freigaben und
+Aufträge. Eine spätere gültige Webanmeldung kann dieselbe Konto-ID wieder freigeben.
+Eine manuelle Sperre hebt ein Administrator in Audio-zu-Text auf.

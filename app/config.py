@@ -44,6 +44,7 @@ class Settings:
     token_key: str = field(default="", repr=False)
     base_url: str = "https://audio.test"
     trust_proxy: bool = False
+    auth_mode: str = "m365"
     m365_tenant_id: str = ""
     m365_client_id: str = ""
     m365_client_secret: str = field(default="", repr=False)
@@ -55,6 +56,8 @@ class Settings:
     branding: Branding = field(default_factory=Branding)
 
     def __post_init__(self):
+        if self.auth_mode not in {"m365", "local"}:
+            raise ValueError("AUTH_MODE muss m365 oder local sein.")
         object.__setattr__(self, "base_url", normalize_origin(self.base_url))
 
     @property
@@ -79,6 +82,7 @@ class Settings:
                 port=int(os.environ.get("POSTGRES_PORT", "5432")),
                 database=os.environ.get("POSTGRES_DB", "noscribe"),
             ),
+            auth_mode=os.environ.get("AUTH_MODE", "m365"),
             data_dir=Path(os.environ.get("DATA_DIR", "/data")).resolve(),
             secret_key=secret,
             max_upload_mb=int(os.environ.get("MAX_UPLOAD_MB", "500")),

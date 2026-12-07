@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from app.auth import identity_from_claims
 from app.m365_auth import M365Error, cipher, load_config
 from app.manage import configure
-from app.models import AuditEvent, BrowserSession, IntegrationConfig, Job, M365Connection, Transcript, User
+from app.models import EntraIdentity, AuditEvent, BrowserSession, IntegrationConfig, Job, M365Connection, Transcript, User
 from app.queue import claim_job
 from app.storage import job_dir
 from conftest import CLIENT, OBJECT, TENANT, sign_in
@@ -24,7 +24,7 @@ def csrf(client, path='/auth/login'):
 
 def new_user(app, role='user'):
     with app.extensions['sessions'].begin() as db:
-        user = User(tenant_id=TENANT, object_id=str(uuid.uuid4()), display_name='Second Person',
+        user = User(entra=EntraIdentity(tenant_id=TENANT, object_id=str(uuid.uuid4())), display_name='Second Person',
                     username='second@example.test', role=role)
         db.add(user); db.flush()
         return user
@@ -245,7 +245,7 @@ def test_admin_block_clears_sessions_tokens_and_records_action(app, client, toke
     user = new_user(app)
     other = sign_in(app.test_client(), user)
     with app.extensions['sessions'].begin() as db:
-        db.add(M365Connection(owner_id=user.id, tenant_id=TENANT, client_id=CLIENT, object_id=user.object_id,
+        db.add(M365Connection(owner_id=user.id, tenant_id=TENANT, client_id=CLIENT, object_id=user.entra.object_id,
             display_name='Second', username=user.username, home_account_id='second',
             cache_ciphertext=cipher(app.extensions['settings']).encrypt(b'{}').decode()))
     assert client.post(f'/admin/users/{user.id}/access', data={'csrf_token':token, 'active':'false'}).status_code == 303
@@ -285,7 +285,7 @@ def test_database_rejects_ownerless_new_job_and_cross_owner_connection(app):
         db.add(Job(**template)); db.flush()
     other = new_user(app)
     with sessions.begin() as db:
-        connection = M365Connection(owner_id=other.id, tenant_id=TENANT, client_id=CLIENT, object_id=other.object_id,
+        connection = M365Connection(owner_id=other.id, tenant_id=TENANT, client_id=CLIENT, object_id=other.entra.object_id,
             display_name='Second', username=other.username, home_account_id='second')
         db.add(connection); db.flush(); connection_id = connection.id
     with pytest.raises(IntegrityError), sessions.begin() as db:
@@ -300,3 +300,163 @@ def test_operator_configuration_is_encrypted_and_invalidates_old_identity(app, c
         assert 'new-private-secret' not in db.get(IntegrationConfig, 1).secret_ciphertext
     with pytest.raises(ValueError):
         configure(settings, sessions, 'invalid', CLIENT, 'secret')
+
+
+def test_late_admin_callback_cannot_undo_demotion(app, client, oidc, upload):
+    location = upload().json['url']
+    late, newer = app.test_client(), app.test_client()
+    start_login(late)
+    start_login(newer)
+    oidc.identity = claims()
+    assert newer.get('/auth/callback?state=expected').location == '/'
+    assert client.get('/admin/').status_code == 403
+    assert client.get(location).status_code == 200
+    oidc.identity = {**claims(), 'roles': ['Audio.Admin']}
+    assert late.get('/auth/callback?state=expected').location == '/auth/login'
+    assert late.get('/api/jobs').status_code == 401
+    assert client.get('/admin/').status_code == 403
+    with app.extensions['sessions']() as db:
+        assert db.scalar(select(Job.status)) == 'queued'
+    start_login(late)
+    assert late.get('/auth/callback?state=expected').location == '/'
+    assert late.get('/admin/').status_code == 200
+
+
+def test_confirmed_withdrawal_and_fresh_login_preserve_owner_but_revoke_credentials(
+        app, client, oidc, upload, audio_bytes):
+    from app.api_tokens import issue_token
+    from app.queue import finish_cancellation
+    from app.webhooks import enqueue_webhook
+    from app.models import WebhookDelivery
+    from test_local_uploads import grant, post
+    settings, sessions = app.extensions['settings'], app.extensions['sessions']
+    owner = app.config['TEST_USER']
+    raw, _ = issue_token(settings, sessions, owner, 'Before withdrawal')
+    headers = {'Authorization': 'Bearer ' + raw}
+    ticket = grant(app, audio_bytes)
+    upload('Processing.wav')
+    active = claim_job(sessions)
+    upload('Waiting.wav')
+    upload('Finished.wav')
+    with sessions.begin() as db:
+        finished = db.scalar(select(Job).where(Job.filename == 'Finished.wav'))
+        finished.status = 'completed'
+        finished.webhook_url_ciphertext = finished.webhook_secret_ciphertext = 'configured'
+        finished.webhook_base_url = settings.base_url
+        enqueue_webhook(db, finished)
+        db.get(Job, active.id).webhook_url_ciphertext = 'configured'
+    late, losing, recovery = (app.test_client() for _ in range(3))
+    start_login(late)
+    start_login(losing)
+    oidc.identity = {**claims(), 'roles': []}
+    assert losing.get('/auth/callback?state=expected').location == '/auth/login'
+    assert client.get('/api/jobs').status_code == 401
+    assert client.get('/api/v1/me', headers=headers).status_code == 401
+    assert post(app, ticket, audio_bytes).status_code == 403
+    with sessions() as db:
+        assert db.get(User, owner.id).active and db.get(User, owner.id).entra.revoked
+        assert db.get(Job, active.id).status == 'cancelling'
+        assert db.scalar(select(Job.status).where(Job.filename == 'Waiting.wav')) == 'cancelled'
+        assert db.scalar(select(WebhookDelivery.status)) == 'cancelled'
+    oidc.identity = claims()
+    start_login(recovery)
+    assert recovery.get('/auth/callback?state=expected').location == '/'
+    assert recovery.get('/api/jobs').json['total'] == 3
+    assert late.get('/auth/callback?state=expected').location == '/auth/login'
+    assert late.get('/api/jobs').status_code == 401
+    assert client.get('/api/jobs').status_code == 401
+    assert client.get('/api/v1/me', headers=headers).status_code == 401
+    assert post(app, ticket, audio_bytes).status_code == 401
+    assert finish_cancellation(sessions, active.id, active.lease_token)
+    with sessions() as db:
+        assert db.scalar(select(func.count(WebhookDelivery.id))) == 1
+        assert db.get(Job, active.id).status == 'cancelled'
+
+
+@pytest.mark.parametrize('invalid', [{'aud': 'another-app'}, {'roles': 'Audio.Admin'}, {'exp': 0}])
+def test_unconfirmed_response_cannot_revoke_existing_access(app, client, oidc, invalid):
+    other = app.test_client()
+    start_login(other)
+    oidc.identity = {**claims(), 'roles': [], **invalid}
+    assert other.get('/auth/callback?state=expected').location == '/auth/login'
+    assert client.get('/admin/').status_code == 200
+
+
+def test_parallel_first_logins_share_one_new_empty_account(app, oidc, upload):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    own_job = upload().json['url']
+    identity = str(uuid.uuid4())
+    oidc.identity = {**claims(), 'oid': identity}
+    clients = [app.test_client(), app.test_client()]
+    for browser in clients:
+        start_login(browser)
+    ready = Barrier(len(clients))
+    def finish(browser):
+        ready.wait(timeout=5)
+        assert browser.get('/auth/callback?state=expected').location == '/'
+        assert browser.get(own_job).status_code == 404
+        with browser.session_transaction() as state:
+            return state['user_id']
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        ids = list(pool.map(finish, clients))
+    assert ids[0] == ids[1] != str(app.config['TEST_USER'].id)
+    with app.extensions['sessions']() as db:
+        assert db.scalar(select(func.count(User.id))) == 2
+        assert db.scalar(select(func.count(EntraIdentity.user_id))) == 2
+
+
+def test_replacing_entra_client_preserves_owner_but_rotating_secret_preserves_credentials(
+        app, client, oidc, upload, audio_bytes):
+    from app.api_tokens import issue_token
+    from test_local_uploads import grant, post
+    settings, sessions = app.extensions['settings'], app.extensions['sessions']
+    location = upload().json['url']
+    owner = app.config['TEST_USER']
+    raw, _ = issue_token(settings, sessions, owner, 'Existing')
+    token_headers = {'Authorization': 'Bearer ' + raw}
+    ticket = grant(app, audio_bytes)
+    configure(settings, sessions, TENANT, CLIENT, 'rotated')
+    assert client.get(location).status_code == 200
+    assert client.get('/api/v1/me', headers=token_headers).json['id'] == str(owner.id)
+    new_client = str(uuid.uuid4())
+    configure(settings, sessions, TENANT, new_client, 'new')
+    assert client.get('/api/jobs').status_code == 401
+    assert client.get('/api/v1/me', headers=token_headers).status_code == 401
+    oidc.identity = {**claims(), 'aud': new_client}
+    start_login(client)
+    assert client.get('/auth/callback?state=expected').location == '/'
+    assert client.get(location).status_code == 200
+    configure(settings, sessions, TENANT, CLIENT, 'restored-client')
+    assert post(app, ticket, audio_bytes).status_code == 401
+
+
+def test_new_upload_grant_required_for_006_ticket(app, audio_bytes):
+    from itsdangerous import URLSafeTimedSerializer
+    from app.local_uploads import signer
+    from test_local_uploads import grant, post
+    settings = app.extensions['settings']
+    ticket = grant(app, audio_bytes)
+    payload = signer(settings).loads(ticket['upload_token'])
+    del payload['epoch']
+    old = URLSafeTimedSerializer(settings.secret_key, salt='mcp-local-audio-upload-v1')
+    assert post(app, {'upload_token': old.dumps(payload)}, audio_bytes).status_code == 401
+    assert post(app, ticket, audio_bytes).status_code == 202
+
+
+@pytest.mark.parametrize('initial_roles', [[], ['Audio.User']])
+def test_older_first_login_cannot_override_newer_restriction(app, oidc, initial_roles):
+    oid = str(uuid.uuid4())
+    late, recent, fresh = (app.test_client() for _ in range(3))
+    start_login(late)
+    start_login(recent)
+    oidc.identity = {**claims(), 'oid': oid, 'roles': initial_roles}
+    assert recent.get('/auth/callback?state=expected').location == ('/' if initial_roles else '/auth/login')
+    with app.extensions['sessions']() as db:
+        assert db.scalar(select(func.count(User.id))) == (2 if initial_roles else 1)
+    oidc.identity = {**claims(), 'oid': oid, 'roles': ['Audio.Admin']}
+    assert late.get('/auth/callback?state=expected').location == '/auth/login'
+    assert late.get('/api/jobs').status_code == 401
+    start_login(fresh)
+    assert fresh.get('/auth/callback?state=expected').location == '/'
+    assert fresh.get('/admin/').status_code == 200

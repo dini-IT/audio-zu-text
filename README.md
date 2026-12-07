@@ -1,11 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Audio-zu-Text
 
-Selbst gehostete Transkription mit **noScribe**, Microsoft-Entra-Anmeldung,
+Selbst gehostete Transkription mit **noScribe**, Webanmeldung über Microsoft Entra oder lokale Konten,
 Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server verarbeitet.
 
-**Version 0.4.0** ermöglicht YouTube-Transkriptionen über die REST-API. REST und MCP können denselben Auftrag einreichen und abrufen.
-[Release-Notizen und Upgrade](docs/release-0.4.0.md)
+**Version 0.5.0** führt lokale Benutzerkonten mit Passwort und Authenticator ein.
+Bestehende M365-Installationen behalten ihre Konten, Aufnahmen und gültigen Anmeldedaten.
+[Release-Notizen und Upgrade](docs/release-0.5.0.md)
 
 ## Funktionen
 
@@ -34,8 +35,8 @@ und Schnittstellen; er enthält kein eigenes trainiertes Sprachmodell.
 ## Getting Started
 
 Für den Einstieg brauchst du einen Docker-Rechner (Linux-Container, Compose v2+),
-Python 3, OpenSSL, mindestens 8 GB Docker-RAM, mehrere GB freien Speicher und einen
-Microsoft-Entra-Mandanten mit Berechtigung zur App-Registrierung. Die geprüfte
+Python 3, OpenSSL, mindestens 8 GB Docker-RAM, mehrere GB freien Speicher. Für den M365-Modus brauchst du zusätzlich
+einen Microsoft-Entra-Mandanten mit Berechtigung zur App-Registrierung. Die geprüfte
 Referenzinstallation verwendet Debian 13, 4 CPUs und 16 GiB RAM; der Worker rechnet auf der CPU.
 
 Ab `v0.1.0-beta.2` verwendet die Anwendung **Debian 13 (Trixie)** für
@@ -45,12 +46,36 @@ verfügbaren nativen Audio-Pakete.
 Beta 1 verwendet noch Bookworm; vor dem Wechsel bestehender Installationen
 die [Trixie-Upgrade-Anleitung](docs/upgrading-trixie.md) beachten.
 
-1. Version 0.4.0 klonen und starten.
+### Neuinstallation mit lokalen Konten
+
+Für eine frische Installation mit lokalen Konten den Release auschecken und starten.
+
+```sh
+git clone --branch v0.5.0 https://github.com/dini-IT/audio-zu-text.git
+cd audio-zu-text
+AUTH_MODE=local ./start.sh
+```
+
+Mit `admin` und dem Initialpasswort aus `private/bootstrap/admin-initial-password`
+anmelden. Es gilt ab der Kontoerstellung 48 Stunden. Beim ersten Login ein eigenes
+Passwort setzen, den QR-Code mit der Authenticator-App scannen oder den
+Einrichtungsschlüssel manuell eingeben. Den sechsstelligen Code bestätigen und die
+acht Wiederherstellungscodes sichern.
+
+Unter **Administration** weitere lokale Konten anlegen. Für diese ist MFA unter
+**Kontosicherheit** optional. Im lokalen Modus stehen die Weboberfläche und die
+REST-API mit persönlichen Tokens zur Verfügung. Microsoft-Dateiimport und MCP
+verwenden die Entra-Anmeldung. [Anmeldeparameter](#anmeldeart-und-lokale-konten)
+und [Anleitung für den ersten Login](docs/getting-started.md#lokalen-admin-einrichten).
+
+### Neuinstallation mit Microsoft Entra
+
+1. Version 0.5.0 klonen und mit Entra-Anmeldung starten.
 
    ```sh
-   git clone --branch v0.4.0 https://github.com/dini-IT/audio-zu-text.git
+   git clone --branch v0.5.0 https://github.com/dini-IT/audio-zu-text.git
    cd audio-zu-text
-   ./start.sh
+   AUTH_MODE=m365 ./start.sh
    ```
 
    Das Skript erzeugt `.env` mit zufälligen Geheimnissen sowie ein lokales Zertifikat.
@@ -79,7 +104,6 @@ die [Trixie-Upgrade-Anleitung](docs/upgrading-trixie.md) beachten.
 
 Die ausführliche Anleitung mit Erfolgskontrollen und Hilfe bei typischen Fehlern:
 **[Getting Started – bis zur ersten Transkription](docs/getting-started.md)**.
-Es gibt keine vorgegebenen Benutzerkonten oder Zugangsdaten.
 
 ## Konfiguration
 
@@ -138,16 +162,38 @@ denselben Abbruch für eigene Aufträge.
 
 ### Anmeldung und Geheimnisse
 
+#### Anmeldeart und lokale Konten
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `AUTH_MODE` | `m365` | Anmeldeart pro Installation. `m365` verwendet Microsoft Entra, `local` verwendet lokale Konten. Bei einer interaktiven Neuinstallation fragt `./start.sh` nach der Auswahl. |
+| `LOCAL_ADMIN_USERNAME` | `admin` | Benutzername für das erste lokale Administratorkonto. Die Anmeldung ignoriert Gross- und Kleinschreibung. |
+| `LOCAL_BOOTSTRAP_DIR` | `./private/bootstrap` | Verzeichnis auf dem Docker-Host. Compose bindet es im Dienst `migrate` unter `/run/audio-bootstrap` schreibgeschützt ein. |
+| `LOCAL_ADMIN_INITIAL_PASSWORD_FILE` | `/run/audio-bootstrap/admin-initial-password` | Pfad **im Container** zur Datei mit dem Initialpasswort. Bei einem eigenen Dateinamen die passende Datei vor dem ersten Start im Hostverzeichnis bereitstellen. |
+| `LOCAL_BOOTSTRAP_USER` | `1000:1000` in Compose | UID:GID für `migrate`. Bei einer lokalen Neuinstallation trägt `./start.sh` die UID:GID des aufrufenden Hostbenutzers in `.env` ein, damit er eine private Passwortdatei lesen kann. |
+
+Für ein eigenes Initialpasswort am Standardpfad vor dem ersten Start
+`private/bootstrap/admin-initial-password` als einzeilige Datei anlegen. Eine
+eigene Passphrase mit 15 bis 128 Zeichen verwenden. Das Verzeichnis auf Modus
+`0700` und die Datei auf `0600` setzen. Bei einer frischen lokalen Installation
+erzeugt `./start.sh` am Standardpfad ein zufälliges Passwort, sofern die Datei fehlt.
+
+Die Migration speichert die Anmeldeart in der Datenbank. Bestehende
+M365-Installationen übernehmen `m365`. Für einen parallelen lokalen Betrieb eine
+eigene Installation mit separater Datenbank, Aufnahmespeicher und Schlüsseln verwenden.
+
+#### Datenbank und Anmeldeschlüssel
+
 | Variable | Standard | Bedeutung |
 |---|---|---|
 | `POSTGRES_PASSWORD` | durch `start.sh` erzeugt | Datenbankpasswort; nach Initialisierung nicht allein durch `.env` rotieren |
-| `SECRET_KEY` | durch `start.sh` erzeugt | Signiert Sitzungskennungen; Änderung beendet vorhandene Sitzungen |
+| `SECRET_KEY` | durch `start.sh` erzeugt | Schützt Sitzungen und im lokalen Modus auch die Passwortprüfung, Authenticator-Schlüssel und Wiederherstellungscodes. Den ursprünglichen Wert zusammen mit der Datenbank sichern und wiederherstellen. |
 | `M365_TOKEN_KEY` | durch `start.sh` erzeugt | Dauerhafter Fernet-Schlüssel für gespeicherte Entra-/Graph-Geheimnisse |
 | `M365_TENANT_ID` | leer | Entra-Mandanten-ID, falls Einrichtung über Umgebung erfolgen soll |
 | `M365_CLIENT_ID` | leer | ID der eigenen Entra-App |
 | `M365_CLIENT_SECRET` | leer | Wert ihres geheimen Clientschlüssels |
 
-Empfohlen ist die verdeckte Ersteinrichtung mit `app.manage configure-entra`.
+Für den M365-Modus empfiehlt sich die verdeckte Ersteinrichtung mit `app.manage configure-entra`.
 Gespeicherte Einstellungen haben Vorrang vor den drei `M365_*`-Umgebungswerten.
 `.env` und `M365_TOKEN_KEY` zusammen mit den verschlüsselten Daten sicher aufbewahren;
 ein verlorener oder ersetzter Schlüssel macht bestehende Geheimnisse unlesbar.
@@ -235,10 +281,10 @@ dem vorgesehenen, gegen direkten Zugriff geschützten Proxy aktivieren.
 
 ## Daten und Grenzen
 
-Aufnahmen und Transkripte verbleiben auf dem eigenen Server. Microsoft wird für
-Anmeldung und den optionalen Dateiimport verwendet. Ruft ein KI-Client ein Transkript
-ab, wird dessen Inhalt an diesen Client übertragen. Die Anwendung trennt Benutzer
-innerhalb eines Entra-Mandanten; sie ist keine mandantenübergreifende SaaS-Plattform.
+Aufnahmen und Transkripte verbleiben auf dem eigenen Server. Jedes Benutzerkonto
+sieht seine eigenen Aufnahmen und Transkripte. Im M365-Modus übernimmt der eigene
+Entra-Mandant die Anmeldung und ermöglicht den optionalen Microsoft-Dateiimport.
+Ruft ein KI-Client ein Transkript ab, wird dessen Inhalt an diesen Client übertragen.
 
 Die Anwendung hat keinen Transkripteditor und keine automatische Ordnerüberwachung.
 Transkriptionen können Fehler enthalten, insbesondere bei Namen und Dialekten.

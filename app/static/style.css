@@ -204,6 +204,7 @@ a.job-row:focus-visible { outline-offset: -3px; }
 .settings-panel > form { margin-top: 18px; }
 .settings-panel .center-actions { justify-content: flex-start; }
 .settings-form { display: grid; gap: 18px; }
+.authenticator-qr { display: block; width: min(100%, 256px); height: auto; shape-rendering: crispEdges; }
 .settings-form .button { justify-self: start; }
 .settings-form input[type=checkbox] { width: 16px; height: 16px; margin-right: 7px; accent-color: var(--brand); }
 .setup-steps { padding-left: 23px; color: var(--muted); }

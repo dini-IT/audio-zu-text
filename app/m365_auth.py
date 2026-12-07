@@ -78,7 +78,7 @@ def access_token(settings, sessions, connection_id):
         if not connection or not connection.cache_ciphertext:
             raise M365Error("Bitte verbinde dein Microsoft-Konto erneut.", 401)
         owner = db.get(User, connection.owner_id)
-        if not owner or not owner.active or owner.tenant_id != connection.tenant_id or owner.object_id != connection.object_id:
+        if not owner or not owner.available or not owner.entra or owner.entra.tenant_id != connection.tenant_id or owner.entra.object_id != connection.object_id:
             raise M365Error("Diese Microsoft-Verbindung ist nicht für den Auftrag verfügbar.", 403)
         if connection.tenant_id != config.tenant_id or connection.client_id != config.client_id:
             raise M365Error("Die M365-Konfiguration wurde geändert. Bitte melde dich erneut an.", 401)

@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from app.api_tokens import issue_token
 from app.file_imports import claim_import, create_import, process_import
-from app.models import Job, Transcript, User, WebhookDelivery, utcnow
+from app.models import EntraIdentity, Job, Transcript, User, WebhookDelivery, utcnow
 from app.queue import claim_job, recover_stale_jobs
 from app.services import JobService, ServiceError
 from app.storage import job_dir
@@ -42,7 +42,7 @@ def test_other_users_including_admins_cannot_cancel(app, client, upload):
     location = upload().json["url"]
     identity = location.rsplit("/", 1)[-1]
     with app.extensions["sessions"].begin() as db:
-        other = User(tenant_id=TENANT, object_id=str(uuid.uuid4()), display_name="Other", username="other@test", role="admin")
+        other = User(entra=EntraIdentity(tenant_id=TENANT, object_id=str(uuid.uuid4())), display_name="Other", username="other@test", role="admin")
         db.add(other)
         db.flush()
     with pytest.raises(ServiceError) as error:

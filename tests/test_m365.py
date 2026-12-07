@@ -12,7 +12,7 @@ from sqlalchemy import select
 from app.backfill import backfill
 from app.graph import GraphClient
 from app.m365_auth import M365Error, access_token, cipher, decrypt
-from app.models import BrowserSession, IntegrationConfig, Job, M365Connection, Transcript, User
+from app.models import EntraIdentity, BrowserSession, IntegrationConfig, Job, M365Connection, Transcript, User
 from conftest import sign_in
 from app.queue import claim_job
 from app.storage import job_dir
@@ -131,9 +131,9 @@ def test_other_account_cannot_see_download_retry_or_select(app, client, token, c
     listing = client.get('/m365/api/browse').json
     location = enqueue(client, token).json['jobs'][0]['url']
     with app.extensions['sessions'].begin() as db:
-        user = User(tenant_id=TENANT, object_id=str(uuid.uuid4()), display_name='Other', username='other@example.test')
+        user = User(entra=EntraIdentity(tenant_id=TENANT, object_id=str(uuid.uuid4())), display_name='Other', username='other@example.test')
         db.add(user); db.flush()
-        other = M365Connection(owner_id=user.id, tenant_id=TENANT, client_id=CLIENT, object_id=user.object_id,
+        other = M365Connection(owner_id=user.id, tenant_id=TENANT, client_id=CLIENT, object_id=user.entra.object_id,
             display_name='Other', username='other@example.test', home_account_id='other',
             cache_ciphertext=cipher(app.extensions['settings']).encrypt(b'{}').decode())
         db.add(other); db.flush(); other_id = other.id
@@ -162,7 +162,8 @@ def test_disconnect_drops_tokens_and_rejects_cloud_requests(app, client, token, 
         assert db.scalar(select(Job)) is not None
 
 
-def test_login_flow_and_callback_are_one_use(app, client, token, connected, monkeypatch):
+@pytest.mark.parametrize('owner_conflict', [False, True])
+def test_login_flow_and_callback_are_one_use(app, client, token, connected, monkeypatch, owner_conflict):
     class FakeMSAL:
         def initiate_auth_code_flow(self, scopes, **kwargs):
             assert kwargs['redirect_uri'] == 'http://localhost:5050/m365/callback'
@@ -181,7 +182,20 @@ def test_login_flow_and_callback_are_one_use(app, client, token, connected, monk
     assert client.get('/m365/callback?state=wrong').status_code == 303
     with client.session_transaction() as browser: assert 'graph_flow' not in browser
     client.post('/m365/connect', data={'csrf_token':token})
-    assert client.get('/m365/callback?state=expected').location == '/m365/'
+    if owner_conflict:
+        with app.extensions['sessions'].begin() as db:
+            other = User(entra=EntraIdentity(tenant_id=TENANT, object_id=str(uuid.uuid4())),
+                         display_name='Other', username='person@example.test')
+            db.add(other)
+            db.flush()
+            db.get(M365Connection, connected).owner_id = other.id
+        assert client.get('/m365/callback?state=expected').location == '/m365/settings'
+        with app.extensions['sessions']() as db:
+            disputed = db.get(M365Connection, connected)
+            assert disputed.owner_id == other.id and disputed.cache_ciphertext is None
+        assert client.get('/api/jobs').status_code == 200
+    else:
+        assert client.get('/m365/callback?state=expected').location == '/m365/'
     assert client.get('/m365/callback?state=expected').location == '/m365/settings'
 
 

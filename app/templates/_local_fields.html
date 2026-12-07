@@ -1,0 +1,8 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% macro password_fields() %}
+<div class="field"><label for="new_password">Neues Passwort</label><input type="password" id="new_password" name="new_password" minlength="15" maxlength="128" autocomplete="new-password" required aria-describedby="password-hint"><small id="password-hint">15 bis 128 Zeichen. Eine lange Passphrase ist möglich.</small></div>
+<div class="field"><label for="confirm_password">Neues Passwort wiederholen</label><input type="password" id="confirm_password" name="confirm_password" minlength="15" maxlength="128" autocomplete="new-password" required></div>
+{% endmacro %}
+{% macro otp(required=true) %}
+<div class="field"><label for="code">Authenticator-Code{% if not required %} (falls aktiviert){% endif %}</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" {% if required %}required{% endif %}></div>
+{% endmacro %}

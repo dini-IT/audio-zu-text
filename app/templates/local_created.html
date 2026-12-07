@@ -1,0 +1,6 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block title %}Konto erstellt{% endblock %}
+{% block content %}<div class="page-content"><section class="upload-panel settings-panel"><h1>Konto erstellt</h1>
+<p>Übergib {{ username }} dieses Initialpasswort. Es wird einmal angezeigt und ist 48 Stunden gültig.</p>
+<pre class="api-secret">{{ initial }}</pre><a href="{{ url_for('admin.index') }}">Zur Administration</a></section></div>{% endblock %}

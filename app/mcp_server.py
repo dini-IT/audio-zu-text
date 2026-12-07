@@ -24,7 +24,7 @@ from .file_imports import create_import
 from .m365_auth import M365Error
 from .mcp_auth import READ, WRITE, TokenVerifier
 from .mcp_diagnostics import MCPRequestLogMiddleware
-from .models import User
+from .models import SCHEMA_REVISION, User
 from .local_uploads import prepare as prepare_local_upload
 from .services import JobService, ServiceError
 from .youtube import create_youtube_job
@@ -141,7 +141,7 @@ def create_mcp(settings, sessions, verifier=None):
         """Return the authenticated account. Never accepts a user ID supplied by the model."""
         def operation(service):
             with sessions() as db:
-                user = db.scalar(select(User).where(User.id == service.owner_id, User.active.is_(True)))
+                user = db.scalar(select(User).where(User.id == service.owner_id, User.available))
             if not user:
                 raise ServiceError("Der Benutzer ist nicht freigegeben.", 403, "access_denied")
             return Profile(id=str(user.id), display_name=user.display_name, role=user.role)
@@ -261,6 +261,8 @@ def create_mcp(settings, sessions, verifier=None):
             allowed_hosts=[settings.domain, settings.domain + ":*"], allowed_origins=[settings.base_url]))
 
     async def metadata(request):
+        if settings.auth_mode == "local":
+            return JSONResponse({"error": "Kein Microsoft-Konnektor im lokalen Modus."}, status_code=404)
         try:
             return JSONResponse(await anyio.to_thread.run_sync(verifier.metadata), headers={"Cache-Control": "no-store"})
         except M365Error:
@@ -269,7 +271,7 @@ def create_mcp(settings, sessions, verifier=None):
     async def health(request):
         def check():
             with sessions() as db:
-                return db.scalar(text("SELECT version_num FROM alembic_version")) == "006"
+                return db.scalar(text("SELECT version_num FROM alembic_version")) == SCHEMA_REVISION
         try:
             ready = await anyio.to_thread.run_sync(check)
         except Exception:

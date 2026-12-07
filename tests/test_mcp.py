@@ -26,7 +26,7 @@ from app.api_tokens import issue_token
 from app.file_imports import create_import
 from app.mcp_auth import READ, WRITE, TokenVerifier
 from app.mcp_server import create_mcp
-from app.models import ApiToken, Job, Transcript, User, utcnow
+from app.models import EntraIdentity, ApiToken, Job, Transcript, User, utcnow
 from app.services import JobService, ServiceError
 from conftest import CLIENT, OBJECT, TENANT
 
@@ -83,7 +83,7 @@ def test_health_requires_current_schema(app):
             assert requests.get(settings.base_url + '/healthz', timeout=5).status_code == 503
         finally:
             with sessions.begin() as db:
-                db.execute(text("UPDATE alembic_version SET version_num='006'"))
+                db.execute(text("UPDATE alembic_version SET version_num='008'"))
 
 
 def test_real_http_sdk_tools_schema_owner_and_transcript(app):
@@ -171,7 +171,7 @@ def test_http_no_session_bypass_owner_isolation_and_revocation(app):
     job = create_import(app.extensions['settings'], app.extensions['sessions'], app.config['TEST_USER'].id,
                         reference(), 'auto', 'none', 'original')
     with app.extensions['sessions'].begin() as db:
-        other = User(tenant_id=TENANT, object_id=str(uuid.uuid4()), display_name='Other admin', username='other@test', role='admin')
+        other = User(entra=EntraIdentity(tenant_id=TENANT, object_id=str(uuid.uuid4())), display_name='Other admin', username='other@test', role='admin')
         db.add(other)
         db.flush()
     raw, token = credential(app, other)

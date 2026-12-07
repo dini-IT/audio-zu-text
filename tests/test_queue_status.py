@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 
 from app.api_tokens import issue_token
-from app.models import Job, User, Worker, utcnow
+from app.models import EntraIdentity, Job, User, Worker, utcnow
 from app.queue import claim_job
 from app.queue_status import queue_status
 from conftest import TENANT
@@ -17,7 +17,7 @@ def queue_data(app, monkeypatch):
     monkeypatch.setattr("app.queue_status.utcnow", lambda: now)
     sessions = app.extensions["sessions"]
     with sessions.begin() as db:
-        other = User(tenant_id=TENANT, object_id=str(uuid.uuid4()), display_name="Private other user",
+        other = User(entra=EntraIdentity(tenant_id=TENANT, object_id=str(uuid.uuid4())), display_name="Private other user",
                      username="private@example.test", role="user")
         db.add(other)
         db.flush()

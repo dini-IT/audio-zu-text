@@ -1,0 +1,8 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}{% from "_local_fields.html" import otp %}
+{% block title %}Passwort zurücksetzen{% endblock %}
+{% block content %}<div class="page-content"><section class="page-heading"><h1>{{ "Authenticator ersetzen" if lost_factor else "Passwort zurücksetzen" }}</h1></section><section class="upload-panel settings-panel"><form method="post" class="settings-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if problem %}<p role="alert">{{ problem }}</p>{% endif %}
+<div class="field"><label for="username">Benutzername</label><input id="username" name="username" autocomplete="username" required></div>
+<div class="field"><label for="recovery_code">Wiederherstellungscode</label><input id="recovery_code" name="recovery_code" autocomplete="off" required></div>
+{% if lost_factor %}<input type="hidden" name="factor" value="lost"><div class="field"><label for="password">Dein Passwort</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>{% else %}{{ otp(false) }}<a href="{{ url_for('local_auth.recover', factor='lost') }}">Authenticator verloren?</a>{% endif %}<button class="button primary">Weiter</button></form></section></div>{% endblock %}

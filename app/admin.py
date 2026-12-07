@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-import uuid
-
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import func, select
 
+from .accounts import revoke_credentials, tenant_accounts, withdraw_access
 from .auth import require_admin
-from .models import ApiToken, AuditEvent, BrowserSession, Job, M365Connection, User, utcnow
+from .models import LocalCredential, AuditEvent, Job, User, utcnow
 
 bp = Blueprint('admin', __name__, url_prefix='/admin')
 
@@ -15,7 +14,11 @@ bp = Blueprint('admin', __name__, url_prefix='/admin')
 def index():
     actor = require_admin()
     with current_app.extensions['sessions']() as db:
-        users = db.scalars(select(User).where(User.tenant_id == actor.tenant_id).order_by(User.created_at)).all()
+        if current_app.extensions["settings"].auth_mode == "local":
+            users = db.scalars(select(User).join(LocalCredential, LocalCredential.user_id == User.id)
+                               .order_by(User.created_at)).all()
+            return render_template("local_admin.html", users=users)
+        users = db.scalars(tenant_accounts(actor.entra.tenant_id).order_by(User.created_at)).all()
         legacy_count = db.scalar(select(func.count()).select_from(Job).where(
             Job.owner_id.is_(None), Job.legacy_unassigned.is_(True), Job.source == 'local'))
         events = db.scalars(select(AuditEvent).where(AuditEvent.actor_id.in_([u.id for u in users]))
@@ -32,14 +35,21 @@ def access(user_id):
     if active not in {'true', 'false'}:
         abort(400)
     with current_app.extensions['sessions'].begin() as db:
-        user = db.scalar(select(User).where(User.id == user_id, User.tenant_id == actor.tenant_id).with_for_update())
+        if current_app.extensions["settings"].auth_mode == "local":
+            from .local_auth import recent_factor
+            recent_factor(db, actor)
+            query = select(User).join(LocalCredential, LocalCredential.user_id == User.id)
+        else:
+            query = tenant_accounts(actor.entra.tenant_id)
+        user = db.scalar(query.where(User.id == user_id).with_for_update(of=User))
         if not user:
             abort(404)
-        user.active = active == 'true'
-        db.execute(delete(BrowserSession).where(BrowserSession.user_id == user.id))
-        if not user.active:
-            db.execute(update(ApiToken).where(ApiToken.owner_id == user.id).values(revoked_at=utcnow()))
-            db.execute(update(M365Connection).where(M365Connection.owner_id == user.id).values(cache_ciphertext=None))
+        enable = active == 'true'
+        if enable and not user.active:
+            revoke_credentials(db, user, utcnow())
+        elif not enable:
+            withdraw_access(db, user, utcnow())
+        user.active = enable
         db.add(AuditEvent(actor_id=actor.id, target_id=user.id,
                          action='access_enabled' if user.active else 'access_disabled'))
     flash('Benutzerzugang aktualisiert. Die bisherigen Sitzungen wurden beendet.', 'success')

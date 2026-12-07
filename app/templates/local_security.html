@@ -1,0 +1,10 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}{% from "_local_fields.html" import password_fields, otp %}
+{% block title %}Kontosicherheit{% endblock %}
+{% block content %}<div class="page-content"><section class="page-heading"><h1>Kontosicherheit</h1></section><section class="upload-panel settings-panel"><form method="post" class="settings-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if problem %}<p role="alert">{{ problem }}</p>{% endif %}
+<div class="field"><label for="password">Aktuelles Passwort</label><input type="password" id="password" name="password" autocomplete="current-password" required></div>
+{% if has_factor %}{{ otp() }}<button class="button small" name="action" value="verify" formnovalidate>Authenticator bestätigen</button>{% else %}<button class="button small" name="action" value="enroll" formnovalidate>Authenticator einrichten</button>{% endif %}
+<button class="button small" name="action" value="codes" formnovalidate>Neue Wiederherstellungscodes anfordern</button>
+<h2>Passwort wechseln</h2><p>Beim Speichern enden andere Sitzungen und persönliche API-Tokens verlieren ihre Gültigkeit.</p>
+{{ password_fields() }}<button class="button primary" name="action" value="password">Passwort ändern</button></form></section></div>{% endblock %}

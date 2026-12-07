@@ -1,6 +1,13 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## 0.5.0 – 7. Dezember 2026
+
+- Neue Installationen können lokale Konten mit Passwort und Authenticator verwenden.
+  Der erste lokale Admin richtet MFA per QR-Code oder Einrichtungsschlüssel ein.
+  Bestehende M365-Konten behalten beim Upgrade ihre Aufnahmen, gültigen Sitzungen
+  und persönlichen Tokens. [Release-Notizen und Upgrade](docs/release-0.5.0.md)
+
 ## 0.4.0 – 7. Dezember 2026
 
 - Über `POST /api/v1/jobs/youtube` lassen sich Videos und Livestreams mit einem persönlichen API-Token zur Transkription einreichen. Mit demselben Idempotenzschlüssel und denselben Optionen liefert das MCP-Werkzeug `transcribe_youtube` denselben Auftrag. [Release-Notizen und Upgrade](docs/release-0.4.0.md)
