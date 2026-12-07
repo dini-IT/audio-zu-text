@@ -28,7 +28,6 @@
       <div class="nav-primary">
         <a class="button primary nav-create" href="{{ url_for('index') }}#upload">{{ icon('plus') }} Neue Transkription</a>
         <a class="nav-item {{ 'active' if recordings_active else '' }}" {% if recordings_active %}aria-current="{{ 'page' if request.endpoint == 'index' else 'location' }}"{% endif %} href="{{ url_for('index') }}">{{ icon('list') }} Meine Aufnahmen</a>
-        <a class="nav-item {{ 'active' if request.endpoint == 'm365.browser' else '' }}" {% if request.endpoint == 'm365.browser' %}aria-current="page"{% endif %} href="{{ url_for('m365.browser') }}">{{ icon('cloud') }} Aus Microsoft 365</a>
       </div>
       <div class="nav-utility">
         <details class="nav-settings" {% if settings_active %}open{% endif %}>

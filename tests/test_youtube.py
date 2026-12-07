@@ -42,6 +42,8 @@ def test_rejects_links_outside_single_youtube_video(url):
 def test_transcription_views_link_to_each_other_and_show_the_selected_form(app, client):
     recordings = client.get("/").text
     youtube = client.get("/youtube").text
+    assert "Aus Microsoft 365" not in recordings
+    assert "Aus Microsoft 365" not in youtube
     assert 'href="/" aria-current="page">Meine Aufnahmen</a>' in recordings
     assert 'href="/youtube">YouTube</a>' in recordings
     assert 'id="upload-form"' in recordings and 'id="youtube-mode"' not in recordings

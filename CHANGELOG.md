@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## 0.2.1 – 7. Dezember 2026
+
+- «Aus Microsoft 365» in der Hauptnavigation und neben «Neue Transkription» ausgeblendet. [Release-Notizen und Upgrade](docs/release-0.2.1.md)
+
 ## 0.2.0 – 6. Dezember 2026
 
 - Videos und archivierte Livestreams über einen YouTube-Link in der Weboberfläche oder über MCP transkribieren.
