@@ -4,8 +4,8 @@
 Selbst gehostete Transkription mit **noScribe**, Microsoft-Entra-Anmeldung,
 Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server verarbeitet.
 
-**Version 0.3.0** ergänzt die direkte Seitenauswahl und wählbare Seitengrössen unter «Meine Aufnahmen».
-[Release-Notizen und Upgrade](docs/release-0.3.0.md)
+**Version 0.4.0** ermöglicht YouTube-Transkriptionen über die REST-API. REST und MCP können denselben Auftrag einreichen und abrufen.
+[Release-Notizen und Upgrade](docs/release-0.4.0.md)
 
 ## Funktionen
 
@@ -17,7 +17,7 @@ Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server ver
 - Neutraler Auftritt; eigener Name, Untertitel, Logo und Farben konfigurierbar.
 - TXT- und HTML-Export, Sprachauswahl und optionale Sprechererkennung.
 - Persönliche Benutzerbereiche mit den Rollen `Audio.User` und `Audio.Admin`.
-- Import aus OneDrive, SharePoint und per YouTube-Link. Bei einem laufenden Stream ist die Live-Vorschau wählbar.
+- Import aus OneDrive und SharePoint. YouTube-Videos und Livestreams lassen sich über die Weboberfläche, die [REST-API](docs/api.md#youtube-video-oder-livestream-einreichen) und [MCP](docs/mcp.md#youtube-link-transkribieren) transkribieren. Bei laufenden Streams ist eine Live-Vorschau wählbar.
 - REST-API mit persönlichen Tokens und signierten Webhooks.
 - MCP-Werkzeuge für authentifizierte KI-Clients, inklusive lokaler Dateiübertragung.
 
@@ -45,10 +45,10 @@ verfügbaren nativen Audio-Pakete.
 Beta 1 verwendet noch Bookworm; vor dem Wechsel bestehender Installationen
 die [Trixie-Upgrade-Anleitung](docs/upgrading-trixie.md) beachten.
 
-1. Version 0.3.0 klonen und starten.
+1. Version 0.4.0 klonen und starten.
 
    ```sh
-   git clone --branch v0.3.0 https://github.com/dini-IT/audio-zu-text.git
+   git clone --branch v0.4.0 https://github.com/dini-IT/audio-zu-text.git
    cd audio-zu-text
    ./start.sh
    ```

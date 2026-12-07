@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## 0.4.0 – 7. Dezember 2026
+
+- Über `POST /api/v1/jobs/youtube` lassen sich Videos und Livestreams mit einem persönlichen API-Token zur Transkription einreichen. Mit demselben Idempotenzschlüssel und denselben Optionen liefert das MCP-Werkzeug `transcribe_youtube` denselben Auftrag. [Release-Notizen und Upgrade](docs/release-0.4.0.md)
+
 ## 0.3.0 – 7. Dezember 2026
 
 - «Meine Aufnahmen» zeigt standardmässig die zehn neuesten Aufnahmen. Pro Seite sind auch 25, 50 oder 100 Einträge wählbar.

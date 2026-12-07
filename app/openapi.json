@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Audio-zu-Text API",
-    "version": "0.5.0",
-    "description": "## Authentifizierung\nUnter [API-Zugang](/settings/api) nach der Entra-Anmeldung einen persönlichen Token erstellen. Für jeden Aufruf `Authorization: Bearer DEIN_API_TOKEN` senden. In «Authorize» nur den Token eintragen. Alle Aufträge gehören dem Token-Besitzer; auch Administratoren können über diese API keine fremden Aufträge lesen.\n\n## Ablauf\n1. `POST /jobs` mit der Audiodatei als Multipart-Feld `audio` senden. HTTP 202 bestätigt die Annahme; `Location` und `job.status_url` verweisen auf den Status.\n2. Den Status mit `GET /jobs/{id}` abfragen oder beim Upload `webhook_url` mitgeben.\n3. Bei `completed` das Transkript als TXT oder HTML herunterladen. Bis dahin liefert der Transkript-Endpunkt HTTP 409. Bei `failed` steht die Fehlermeldung in `job.error`.\n\nOptional `Idempotency-Key` senden: Wiederholungen mit demselben Schlüssel und identischen Daten liefern denselben Auftrag. Geänderte Daten bei gleichem Schlüssel ergeben HTTP 409. Ohne Schlüssel erzeugt jeder Upload einen neuen Auftrag. MCP-Zugang und Einrichtung: [/settings/mcp](/settings/mcp).\n\nOptional beim Upload eine `webhook_url` angeben. Payload, HMAC-Signaturprüfung und Zustellversuche sind im Abschnitt **Webhooks** dokumentiert.",
+    "version": "0.6.0",
+    "description": "## Authentifizierung\nUnter [API-Zugang](/settings/api) nach der Entra-Anmeldung einen persönlichen Token erstellen. Für jeden Aufruf `Authorization: Bearer DEIN_API_TOKEN` senden. In «Authorize» nur den Token eintragen. Alle Aufträge gehören dem Token-Besitzer; auch Administratoren können über diese API keine fremden Aufträge lesen.\n\n## Ablauf\n1. `POST /jobs` mit der Audiodatei als Multipart-Feld `audio` oder `POST /jobs/youtube` mit einem YouTube-Link im JSON-Feld `url` senden. HTTP 202 bestätigt die Annahme; `Location` und `job.status_url` verweisen auf den Status.\n2. Den Status mit `GET /jobs/{id}` abfragen oder beim Upload `webhook_url` mitgeben.\n3. Bei `completed` das Transkript als TXT oder HTML herunterladen. Bis dahin liefert der Transkript-Endpunkt HTTP 409. Bei `failed` steht die Fehlermeldung in `job.error`.\n\nOptional `Idempotency-Key` senden: Wiederholungen mit demselben Schlüssel und identischen Daten liefern denselben Auftrag. Geänderte Daten bei gleichem Schlüssel ergeben HTTP 409. Ohne Schlüssel erzeugt jeder Upload einen neuen Auftrag. MCP-Zugang und Einrichtung: [/settings/mcp](/settings/mcp).\n\nOptional beim Upload eine `webhook_url` angeben. Payload, HMAC-Signaturprüfung und Zustellversuche sind im Abschnitt **Webhooks** dokumentiert.",
     "license": {
       "name": "GNU Affero General Public License v3.0 only",
       "identifier": "AGPL-3.0-only"
@@ -219,6 +219,147 @@
             }
           }
         ]
+      }
+    },
+    "/jobs/youtube": {
+      "post": {
+        "tags": [
+          "Aufträge"
+        ],
+        "operationId": "createYouTubeJob",
+        "summary": "YouTube-Video oder Livestream transkribieren",
+        "description": "Der Worker lädt die Tonspur eines einzelnen, ohne Anmeldung abspielbaren Videos. Bei einem laufenden Stream beginnt die Aufzeichnung, sobald der Worker den Auftrag übernimmt.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Optionaler Schlüssel für diesen YouTube-Auftrag des angemeldeten Benutzers. Bei Wiederholungen denselben Schlüssel, dasselbe Video und dieselben Optionen verwenden.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2048,
+                    "description": "HTTPS-Link zu einem YouTube-Video oder Livestream.",
+                    "example": "https://youtu.be/AbCdEf_1234"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "after_stream",
+                      "live_preview"
+                    ],
+                    "default": "after_stream",
+                    "description": "Bei laufenden Streams nach dem Ende transkribieren oder während der Aufnahme eine Vorschau in der Auftragsansicht zeigen."
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "de",
+                      "en",
+                      "fr",
+                      "it",
+                      "es",
+                      "pt",
+                      "nl",
+                      "tr",
+                      "uk"
+                    ],
+                    "default": "auto"
+                  },
+                  "speakers": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "auto",
+                      "2",
+                      "3",
+                      "4"
+                    ],
+                    "default": "none"
+                  },
+                  "model": {
+                    "type": "string",
+                    "enum": [
+                      "large-v3-turbo",
+                      "small"
+                    ],
+                    "description": "Ohne Angabe gilt das konfigurierte Standardmodell."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Auftrag angenommen; Location enthält die Status-URL",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/Job"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Idempotency-Key bereits mit anderen Daten verwendet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON-Anfrage erforderlich"
+          },
+          "413": {
+            "description": "Die JSON-Anfrage überschreitet das Limit von 16 KiB."
+          }
+        }
       }
     },
     "/jobs/{id}": {
@@ -623,6 +764,15 @@
                 ]
               }
             }
+          },
+          "model": {
+            "type": "string",
+            "description": "Für die Transkription ausgewähltes Modell."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Webansicht des Auftrags mit der verfügbaren Vorschau."
           }
         }
       },

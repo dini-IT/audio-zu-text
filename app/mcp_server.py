@@ -185,7 +185,9 @@ def create_mcp(settings, sessions, verifier=None):
         """Transcribe a user-selected YouTube video or stream playable without signing in.
         Both modes transcribe a complete archived video. On an active broadcast, recording begins
         when a worker is free. Choose live_preview to read provisional sections on the job page
-        while recording, or after_stream for the final transcript only. Poll status for completion.
+        while recording, or after_stream for the final transcript only. Reuse the same
+        idempotency key when retrying, including for a job submitted via the REST API.
+        Poll get_transcription_status and use get_transcript once the job is completed.
         """
         def operation(service):
             job = create_youtube_job(service, url, mode, language, speakers, model, idempotency_key)

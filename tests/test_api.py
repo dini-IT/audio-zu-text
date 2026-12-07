@@ -139,7 +139,53 @@ def test_openapi_and_multipart_contract(app, bearer):
     assert document['openapi'] == '3.1.0'
     assert document['servers'][0]['url'].endswith('/api/v1')
     assert '/jobs' in document['paths'] and document['security'] == [{'bearerAuth': []}]
+    youtube = document['paths']['/jobs/youtube']['post']
+    schema = youtube['requestBody']['content']['application/json']['schema']
+    assert schema['required'] == ['url']
+    assert set(schema['properties']['mode']['enum']) == {'after_stream', 'live_preview'}
+    assert 'Location' in youtube['responses']['202']['headers']
     assert api.post('/api/v1/jobs', headers=bearer[0], json={}).status_code == 415
+
+
+def test_youtube_submission_status_and_idempotency(app, bearer):
+    api = app.test_client()
+    path = '/api/v1/jobs/youtube'
+    payload = {'url': 'https://youtu.be/AbCdEf_1234'}
+    assert api.post(path, json=payload).status_code == 401
+    headers = {**bearer[0], 'Idempotency-Key': 'sermon'}
+    response = api.post(path, json=payload, headers=headers)
+    assert response.status_code == 202
+    job = response.json['job']
+    assert (job['status'], job['language'], job['speakers'], job['model']) == ('queued', 'auto', 'none', app.extensions['settings'].model)
+    assert response.headers['Location'] == job['status_url']
+    assert api.get('/api/v1/jobs/' + job['id'], headers=headers).json['job'] == job
+    canonical = 'https://www.youtube.com/watch?v=AbCdEf_1234'
+    with app.extensions['sessions']() as db:
+        stored = db.get(Job, uuid.UUID(job['id']))
+        assert (stored.owner_id, stored.source, stored.source_url) == (app.config['TEST_USER'].id, 'youtube', canonical)
+    replay = api.post(path, json={'url': canonical}, headers=headers)
+    assert replay.status_code == 202 and replay.json['job']['id'] == job['id']
+    assert api.post(path, json={**payload, 'mode': 'live_preview'}, headers=headers).status_code == 409
+    opts = {**payload, 'mode': 'live_preview', 'language': 'de', 'speakers': '2', 'model': 'small'}
+    live = api.post(path, json=opts, headers=bearer[0])
+    assert live.status_code == 202
+    with app.extensions['sessions']() as db:
+        stored = db.get(Job, uuid.UUID(live.json['job']['id']))
+        assert (stored.source, stored.language, stored.speakers, stored.model) == ('youtube_live', 'de', '2', 'small')
+
+
+def test_youtube_requires_a_valid_json_request(app, bearer):
+    api = app.test_client()
+    path = '/api/v1/jobs/youtube'
+    valid = {'url': 'https://youtu.be/AbCdEf_1234'}
+    assert api.post(path, headers=bearer[0], data=valid).status_code == 415
+    assert api.post(path, headers=bearer[0], json={'url': 'x' * 16384}).status_code == 413
+    assert api.post(path, headers=bearer[0], data='{', content_type='application/json').status_code == 400
+    for body in [[], {}, {'url': 'https://example.com/video'}, {**valid, 'language': []},
+                 {**valid, 'mode': 'invalid'}, {**valid, 'model': 'auto'}, {**valid, 'owner_id': 'other'}]:
+        response = api.post(path, headers=bearer[0], json=body)
+        assert response.status_code == 400 and response.json['error']
+    assert api.get('/api/v1/jobs', headers=bearer[0]).json['total'] == 0
 
 
 def test_public_docs_do_not_expose_protected_routes(app, bearer):
