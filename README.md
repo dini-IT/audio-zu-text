@@ -4,9 +4,9 @@
 Selbst gehostete Transkription mit **noScribe**, Webanmeldung über Microsoft Entra oder lokale Konten,
 Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server verarbeitet.
 
-**Version 0.5.0** führt lokale Benutzerkonten mit Passwort und Authenticator ein.
-Bestehende M365-Installationen behalten ihre Konten, Aufnahmen und gültigen Anmeldedaten.
-[Release-Notizen und Upgrade](docs/release-0.5.0.md)
+**Version 0.6.0** ergänzt eine durchsuchbare Benutzerübersicht für Administratoren.
+Sie zeigt Rolle, Zugriffsstatus und letzte Webanmeldung für die Konten der Installation.
+[Release-Notizen und Upgrade](docs/release-0.6.0.md)
 
 ## Funktionen
 
@@ -52,7 +52,7 @@ die [Trixie-Upgrade-Anleitung](docs/upgrading-trixie.md) beachten.
 Für eine frische Installation mit lokalen Konten den Release auschecken und starten.
 
 ```sh
-git clone --branch v0.5.0 https://github.com/dini-IT/audio-zu-text.git
+git clone --branch v0.6.0 https://github.com/dini-IT/audio-zu-text.git
 cd audio-zu-text
 AUTH_MODE=local ./start.sh
 ```
@@ -71,10 +71,10 @@ und [Anleitung für den ersten Login](docs/getting-started.md#lokalen-admin-einr
 
 ### Neuinstallation mit Microsoft Entra
 
-1. Version 0.5.0 klonen und mit Entra-Anmeldung starten.
+1. Version 0.6.0 klonen und mit Entra-Anmeldung starten.
 
    ```sh
-   git clone --branch v0.5.0 https://github.com/dini-IT/audio-zu-text.git
+   git clone --branch v0.6.0 https://github.com/dini-IT/audio-zu-text.git
    cd audio-zu-text
    AUTH_MODE=m365 ./start.sh
    ```
