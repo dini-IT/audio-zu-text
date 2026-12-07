@@ -100,3 +100,31 @@ def test_search_is_literal_and_health_checks_database(client, upload):
     upload("andere.wav")
     assert client.get("/api/jobs?q=%25").json["total"] == 1
     assert client.get("/healthz").json == {"status": "ok"}
+
+
+def test_recordings_pages_use_selected_size_and_stable_newest_first_order(app, client):
+    owner_id = app.config["TEST_USER"].id
+    start = utcnow()
+    fields = dict(extension=".wav", size_bytes=1, duration_seconds=1, language="de",
+                  speakers="none", model="small", status="completed")
+    with app.extensions["sessions"].begin() as db:
+        for number in range(1, 106):
+            db.add(Job(id=uuid.UUID(int=number), owner_id=owner_id, filename=f"Aufnahme-{number:03}.wav",
+                       created_at=start + timedelta(seconds=number // 2), **fields))
+        db.add(Job(legacy_unassigned=True, filename="Aufnahme-privat.wav", **fields))
+
+    expected = [f"Aufnahme-{number:03}.wav" for number in range(105, 0, -1)]
+    for query, size in [({}, 10), ({"page_size": 25}, 25), ({"page_size": 50}, 50),
+                        ({"page_size": 100}, 100), ({"page_size": 101}, 10)]:
+        first = client.get("/api/jobs", query_string=query).json
+        assert first["total"] == len(expected) and first["page"] == 1
+        assert first["pages"] == (len(expected) + size - 1) // size
+        assert [row["filename"] for row in first["jobs"]] == expected[:size]
+        second = client.get("/api/jobs", query_string={**query, "page": 2}).json
+        assert [row["filename"] for row in second["jobs"]] == expected[size:2 * size]
+
+    filtered = client.get("/api/jobs?q=Aufnahme-10&page_size=25&page=99").json
+    assert (filtered["total"], filtered["page"], filtered["pages"]) == (6, 1, 1)
+    assert [row["filename"] for row in filtered["jobs"]] == expected[:6]
+    empty = client.get("/api/jobs?q=kein-treffer&page=2").json
+    assert (empty["jobs"], empty["page"], empty["pages"]) == ([], 1, 1)

@@ -113,6 +113,10 @@ Transkript enthält weiterhin den vollständigen Text. Ein fehlgeschlagener Vers
 wird nicht als fertiges Transkript veröffentlicht; ein erneuter Versuch startet
 mit einer leeren Vorschau.
 
+Unter **Meine Aufnahmen** siehst du zuerst die zehn neuesten Aufnahmen.
+Für ältere Aufnahmen wählst du im Feld **Seite** die gewünschte Seite.
+Über **Aufnahmen pro Seite** kannst du auch 25, 50 oder 100 Einträge anzeigen.
+
 ### Eine Predigt per YouTube-Link transkribieren
 
 In der Transkriptionsansicht oben den Reiter **YouTube** wählen und den Link zu einem einzelnen
