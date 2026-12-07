@@ -24,7 +24,7 @@ openssl version
 ## 2. Audio-zu-Text starten
 
 ```sh
-git clone --branch v0.2.0 https://github.com/dini-IT/audio-zu-text.git
+git clone --branch v0.2.1 https://github.com/dini-IT/audio-zu-text.git
 cd audio-zu-text
 ./start.sh
 ```
@@ -170,4 +170,4 @@ Vor einem breiteren Einsatz eine Sicherung samt Wiederherstellung prüfen.
 | `.env`-Änderung wird nicht übernommen | `docker compose up -d` ausführen; `restart` allein reicht nicht |
 
 Nur Protokolle ohne Tokens, Schlüssel, Aufnahmen oder Transkriptinhalte weitergeben.
-Die [Release-Notizen](release-0.2.0.md) beschreiben die geprüften Funktionen und die bekannten Grenzen.
+Die [Release-Notizen](release-0.2.1.md) beschreiben die Änderungen und das Upgrade.
