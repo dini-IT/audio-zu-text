@@ -28,7 +28,19 @@
   </section>
 
   <section class="recordings-section" aria-labelledby="recordings-heading">
-    <div class="list-heading"><div><h2 id="recordings-heading">Aufnahmen <span id="total-count" class="count">0</span></h2></div><label class="search">{{ icon("search") }}<input id="search" type="search" placeholder="Aufnahmen suchen" aria-label="Aufnahmen suchen"></label></div>
+    <div class="list-heading">
+      <h2 id="recordings-heading">Aufnahmen <span id="total-count" class="count">0</span></h2>
+      <div class="list-controls">
+        <label class="search">{{ icon("search") }}<input id="search" type="search" placeholder="Aufnahmen suchen" aria-label="Aufnahmen suchen"></label>
+        <label class="list-select">Aufnahmen pro Seite
+          <select id="page-size">{% for size in page_sizes %}<option value="{{ size }}">{{ size }}</option>{% endfor %}</select>
+        </label>
+        <div class="list-select">
+          <label for="page-number">Seite</label>
+          <select id="page-number" aria-controls="jobs-list" disabled></select>
+        </div>
+      </div>
+    </div>
     <div class="list-meta"><span id="summary">Aufnahmen werden geladen …</span><span>Neueste zuerst</span></div>
     <div id="jobs-list" aria-live="polite"></div>
     <div class="empty-state" id="empty-state" hidden><h3>Noch keine Aufnahmen</h3><p>Lade eine Audiodatei hoch, um zu starten.</p></div>

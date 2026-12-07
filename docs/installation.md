@@ -38,7 +38,7 @@ und echter Probetranskription einschliesslich Sprechererkennung freigeben.
 1. Repository klonen und starten:
 
    ```sh
-   git clone --branch v0.2.1 https://github.com/dini-IT/audio-zu-text.git
+   git clone --branch v0.3.0 https://github.com/dini-IT/audio-zu-text.git
    cd audio-zu-text
    ./start.sh
    ```

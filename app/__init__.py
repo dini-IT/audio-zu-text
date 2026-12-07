@@ -33,6 +33,7 @@ from .queue_status import queue_status as job_queue_status
 from .retention_settings import bp as retention_blueprint
 
 STATUSES = {"queued": "Wartet", "importing": "Wird heruntergeladen", "running": "In Bearbeitung", "cancelling": "Wird abgebrochen", "cancelled": "Abgebrochen", "completed": "Fertig", "failed": "Fehlgeschlagen"}
+RECORDINGS_PAGE_SIZES = (10, 25, 50, 100)
 
 
 def create_app(settings=None):
@@ -151,7 +152,7 @@ def create_app(settings=None):
 
     @app.get("/")
     def index():
-        return render_template("index.html")
+        return render_template("index.html", page_sizes=RECORDINGS_PAGE_SIZES)
 
     @app.get("/youtube")
     def youtube():
@@ -162,17 +163,23 @@ def create_app(settings=None):
     @app.get("/api/jobs")
     def jobs():
         page = max(1, request.args.get("page", 1, type=int))
+        page_size = request.args.get("page_size", type=int)
+        if page_size not in RECORDINGS_PAGE_SIZES:
+            page_size = RECORDINGS_PAGE_SIZES[0]
         query = request.args.get("q", "").strip()[:200]
         with sessions() as session:
             statement = select(Job).where(visibility())
             if query:
                 statement = statement.where(Job.filename.icontains(query, autoescape=True))
             total = session.scalar(select(func.count()).select_from(statement.subquery()))
-            rows = session.scalars(statement.order_by(Job.created_at.desc()).offset((page - 1) * 20).limit(20)).all()
+            pages = max(1, (total + page_size - 1) // page_size)
+            page = min(page, pages)
+            rows = session.scalars(statement.order_by(Job.created_at.desc(), Job.id.desc())
+                                   .offset((page - 1) * page_size).limit(page_size)).all()
             counts = dict(session.execute(select(Job.status, func.count()).where(visibility()).group_by(Job.status)).all())
             queues = job_queue_status(sessions, rows)
             return jsonify(jobs=[serialize(job, queue=queues.get(job.id)) for job in rows], total=total, page=page,
-                           pages=max(1, (total + 19) // 20), counts=counts, worker=worker_state(session))
+                           pages=pages, counts=counts, worker=worker_state(session))
 
     @app.post("/jobs")
     def upload():

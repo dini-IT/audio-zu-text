@@ -24,7 +24,7 @@ openssl version
 ## 2. Audio-zu-Text starten
 
 ```sh
-git clone --branch v0.2.1 https://github.com/dini-IT/audio-zu-text.git
+git clone --branch v0.3.0 https://github.com/dini-IT/audio-zu-text.git
 cd audio-zu-text
 ./start.sh
 ```
@@ -113,6 +113,10 @@ Transkript enthält weiterhin den vollständigen Text. Ein fehlgeschlagener Vers
 wird nicht als fertiges Transkript veröffentlicht; ein erneuter Versuch startet
 mit einer leeren Vorschau.
 
+Unter **Meine Aufnahmen** siehst du zuerst die zehn neuesten Aufnahmen.
+Für ältere Aufnahmen wählst du im Feld **Seite** die gewünschte Seite.
+Über **Aufnahmen pro Seite** kannst du auch 25, 50 oder 100 Einträge anzeigen.
+
 ### Eine Predigt per YouTube-Link transkribieren
 
 In der Transkriptionsansicht oben den Reiter **YouTube** wählen und den Link zu einem einzelnen
@@ -170,4 +174,4 @@ Vor einem breiteren Einsatz eine Sicherung samt Wiederherstellung prüfen.
 | `.env`-Änderung wird nicht übernommen | `docker compose up -d` ausführen; `restart` allein reicht nicht |
 
 Nur Protokolle ohne Tokens, Schlüssel, Aufnahmen oder Transkriptinhalte weitergeben.
-Die [Release-Notizen](release-0.2.1.md) beschreiben die Änderungen und das Upgrade.
+Die [Release-Notizen](release-0.3.0.md) beschreiben die Änderungen und das Upgrade.

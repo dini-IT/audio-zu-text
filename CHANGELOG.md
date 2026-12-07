@@ -1,6 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## 0.3.0 – 7. Dezember 2026
+
+- «Meine Aufnahmen» zeigt standardmässig die zehn neuesten Aufnahmen. Pro Seite sind auch 25, 50 oder 100 Einträge wählbar.
+- Über «Seite» direkt zu älteren Aufnahmen springen. Die automatische Aktualisierung behält die aktuelle Seite bei. [Release-Notizen und Upgrade](docs/release-0.3.0.md)
+
 ## 0.2.1 – 7. Dezember 2026
 
 - «Aus Microsoft 365» in der Hauptnavigation und neben «Neue Transkription» ausgeblendet. [Release-Notizen und Upgrade](docs/release-0.2.1.md)

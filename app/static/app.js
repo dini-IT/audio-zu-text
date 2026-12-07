@@ -22,15 +22,19 @@ if ($("#dashboard")) {
   let pages = 1;
   let timer;
   let controller;
+  const pageSize = $("#page-size");
+  const pageNumber = $("#page-number");
   async function loadJobs() {
     clearTimeout(timer);
     if (controller) controller.abort();
     const current = new AbortController(); controller = current;
     try {
-      const response = await fetch(`/api/jobs?page=${currentPage}&q=${encodeURIComponent($("#search").value)}`, {signal:current.signal});
+      const params = new URLSearchParams({page: currentPage, page_size: pageSize.value, q: $("#search").value});
+      const response = await fetch(`/api/jobs?${params}`, {signal:current.signal});
       if (loginRequired(response)) return;
       if (!response.ok) throw new Error("Die Aufnahmen können gerade nicht geladen werden.");
       const data = await response.json();
+      if (current.signal.aborted) return;
       $("#list-error").hidden = true;
       $("#worker-label").textContent = data.worker.label;
       $("#worker-dot").className = `dot ${data.worker.state}`;
@@ -54,7 +58,17 @@ if ($("#dashboard")) {
       $("#empty-state").hidden = data.jobs.length > 0;
       $("#empty-state h3").textContent = $("#search").value ? "Keine passende Aufnahme gefunden." : "Noch keine Aufnahmen";
       $("#empty-state p").textContent = $("#search").value ? "Versuche es mit einem anderen Dateinamen." : "Lade eine Audiodatei hoch, um zu starten.";
+      currentPage = data.page;
       pages = data.pages;
+      if (pageNumber.options.length !== pages) {
+        const options = document.createDocumentFragment();
+        for (let page = 1; page <= pages; page++) {
+          options.append(new Option(`${page} von ${pages}`, String(page)));
+        }
+        pageNumber.replaceChildren(options);
+      }
+      pageNumber.value = String(currentPage);
+      pageNumber.disabled = pages < 2;
       $("#pagination").hidden = pages < 2;
       $("#page-label").textContent = `${currentPage} / ${pages}`;
       $("#previous-page").disabled = currentPage <= 1;
@@ -66,7 +80,16 @@ if ($("#dashboard")) {
     }
   }
   let searchTimer;
-  $("#search").addEventListener("input", () => {clearTimeout(searchTimer); currentPage = 1; searchTimer = setTimeout(loadJobs, 200);});
+  function loadFirstPage() {
+    currentPage = 1;
+    loadJobs();
+  }
+  $("#search").addEventListener("input", () => {clearTimeout(searchTimer); searchTimer = setTimeout(loadFirstPage, 200);});
+  pageSize.addEventListener("change", loadFirstPage);
+  pageNumber.addEventListener("change", () => {
+    currentPage = Number(pageNumber.value);
+    loadJobs();
+  });
   $("#previous-page").addEventListener("click", () => {currentPage = Math.max(1, currentPage - 1); loadJobs();});
   $("#next-page").addEventListener("click", () => {currentPage = Math.min(pages, currentPage + 1); loadJobs();});
   loadJobs();
