@@ -12,6 +12,7 @@ Sie zeigt Rolle, Zugriffsstatus und letzte Webanmeldung für die Konten der Inst
 
 - Audio hochladen, Verarbeitung verfolgen, Original und Transkript herunterladen.
 - Live-Transkript und geschätzter Fortschritt in Prozent während der Verarbeitung.
+- Fertige Transkripte in Absätzen lesen, nach Begriffen suchen und über eine Zeitmarke oder «Treffer anhören» zur Audiostelle springen. Eingabe und Umschalt+Eingabe wechseln zwischen Treffern.
 - Warteschlangenposition und grobe Wartezeit bis zum Start.
 - Wartende oder laufende Transkriptionen abbrechen und später neu starten.
 - Optionale persönliche Aufbewahrungsfrist und zentrale Höchstfrist für Aufnahmen.

@@ -26,6 +26,7 @@ from .api import bp as api_blueprint
 from .api_tokens import bp as api_keys_blueprint
 from .api_docs import bp as api_docs_blueprint
 from .services import JobService, ServiceError, require_active_owner
+from .transcript_reader import read_transcript
 from .youtube import create_youtube_job
 from .mcp_settings import bp as mcp_settings_blueprint
 from .local_uploads import bp as local_uploads_blueprint
@@ -210,12 +211,13 @@ def create_app(settings=None):
     @app.get("/jobs/<uuid:job_id>")
     def detail(job_id):
         job = load_job(job_id)
-        transcript = None
+        passages, details = [], ""
         if job.status == "completed":
             with sessions() as session:
                 record = session.get(Transcript, job.id)
-                transcript = record.text_content if record else None
-        return render_template("detail.html", job=job, transcript=transcript,
+                if record:
+                    passages, details = read_transcript(record.text_content, record.html_content)
+        return render_template("detail.html", job=job, passages=passages, transcript_details=details,
                                queue=job_queue_status(sessions, [job]).get(job.id),
                                progress=job_progress(settings, job, include_text=True))
 

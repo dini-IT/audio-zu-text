@@ -181,9 +181,6 @@ if (detail && ["queued", "importing", "running", "cancelling"].includes(detail.d
   }
   poll();
 }
-if ($("#copy-transcript")) $("#copy-transcript").addEventListener("click", async () => {
-  try {await navigator.clipboard.writeText($("#transcript-text").textContent); $("#copy-transcript").textContent = "Kopiert ✓";} catch {$("#copy-transcript").textContent = "Bitte TXT herunterladen";}
-});
 
 if ($("#m365-browser")) {
   let location = {source:"onedrive", site:"", drive:"", folder:"", q:""};

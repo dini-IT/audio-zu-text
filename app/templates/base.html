@@ -9,9 +9,10 @@
   <meta name="theme-color" content="{{ branding.primary_color }}">
   <title>{% block title %}Aufnahmen{% endblock %} · {{ branding.name }}</title>
   {% if branding.logo %}<link rel="icon" href="{{ url_for('branding.logo') }}">{% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261207-page-picker') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261208-reader') }}">
   <link rel="stylesheet" href="{{ url_for('branding.theme') }}">
-  <script src="{{ url_for('static', filename='app.js', v='20261207-page-picker') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v='20261208-reader') }}" defer></script>
+  {% block head %}{% endblock %}
 </head>
 <body>
   <a class="skip-link" href="#main-content">Zum Inhalt</a>
