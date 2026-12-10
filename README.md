@@ -4,7 +4,7 @@
 Selbst gehostete Transkription mit **noScribe**, Webanmeldung über Microsoft Entra oder lokale Konten,
 Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server verarbeitet.
 
-Der Einstieg für v0.8.0 umfasst lokale Konten, einen Homelab-Startassistenten und ein mitgeliefertes Hörbeispiel. [Auf dem eigenen Rechner oder im Heimnetz starten](docs/homelab.md)
+Der Einstieg für v0.8.1 umfasst lokale Konten, einen Homelab-Startassistenten und ein mitgeliefertes Hörbeispiel. [Auf dem eigenen Rechner oder im Heimnetz starten](docs/homelab.md)
 
 ## Funktionen
 
@@ -105,7 +105,7 @@ Zertifikatsvertrauen sowie Entra-Callbacks ebenfalls anpassen.
 | `APP_DOMAIN` | `audio.test` | DNS-Name ohne Protokoll oder Pfad; bestimmt Host-Prüfung, HTTPS-Adresse und Callbacks |
 | `PORT` | `443` | HTTPS-Port; ein anderer Port gehört auch in die Entra-Callbacks |
 | `IMAGE_PREFIX` | `ghcr.io/dini-it/audio-zu-text` | Registry und Repository-Präfix der drei Anwendungsimages |
-| `IMAGE_TAG` | `0.8.0` | Versionskennung der vorgebauten Images |
+| `IMAGE_TAG` | `0.8.1` | Versionskennung der vorgebauten Images |
 | `HTTP_PORT` | `80` | Port für die Weiterleitung von HTTP zu HTTPS |
 | `BIND_ADDRESS` | `127.0.0.1` | Veröffentlichte Host-Schnittstelle; für einen Server dessen passende IP setzen |
 | `CADDY_CONFIG` | `./caddy/Caddyfile` | Lokales TLS; `./caddy/Caddyfile.public` für direkt erreichbares ACME-HTTPS auf TCP 443 |

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Audio-zu-Text im Homelab
 
-Das Release-Archiv auf dem Docker-Rechner entpacken. Du brauchst Docker mit Compose v2, Python 3, OpenSSL, curl, mindestens 8 GB RAM für Docker, mehrere GB freien Speicher und beim ersten Start Internetzugang. Der Worker transkribiert auf der CPU.
+Quellarchiv und Docker-Archiv für die eigene Architektur aus dem [GitHub-Release](https://github.com/dini-IT/audio-zu-text/releases/tag/v0.8.1) herunterladen. Das Docker-Archiv mit `docker load -i audio-zu-text-v0.8.1-linux-amd64.tar` bzw. `docker load -i audio-zu-text-v0.8.1-linux-arm64.tar` importieren und das Quellarchiv auf dem Docker-Rechner entpacken. Du brauchst Docker mit Compose v2, Python 3, OpenSSL, curl, mindestens 8 GB RAM für Docker, mehrere GB freien Speicher und beim ersten Start Internetzugang. Der Worker transkribiert auf der CPU.
 
 Im entpackten Verzeichnis ausführen:
 
@@ -40,4 +40,4 @@ Für eine zusätzliche, getrennte lokale Testinstallation einen eigenen Ordner u
 COMPOSE_PROJECT_NAME=audio-demo ./start.sh --target rechner --port 9443 --http-port 9080
 ```
 
-Compose verwendet versionierte, vorgebaute Images für Webdienst, MCP und Worker. Die übrigen App-Dienste verwenden das Web-Image. Die Release-Pipeline erstellt Images für Linux AMD64 und ARM64. Wer Branch-Images in einer eigenen Registry vorbereitet, setzt beim ersten Start `IMAGE_PREFIX` (z. B. `registry.example.org/audio-zu-text`) und `IMAGE_TAG`. Beide Werte werden für Neustarts gespeichert. Für die Entwicklung aus dem Quellcode gibt es `./start.sh --source-build`. Vor Veröffentlichung eines Tags stehen dessen Images in der öffentlichen Registry noch aus.
+Compose verwendet versionierte, vorgebaute Images für Webdienst, MCP und Worker. Die übrigen App-Dienste verwenden das Web-Image. Die Release-Pipeline erstellt Images für Linux AMD64 und ARM64. Wer Branch-Images in einer eigenen Registry vorbereitet, setzt beim ersten Start `IMAGE_PREFIX` (z. B. `registry.example.org/audio-zu-text`) und `IMAGE_TAG`. Beide Werte werden für Neustarts gespeichert. Für die Entwicklung aus dem Quellcode gibt es `./start.sh --source-build`.
