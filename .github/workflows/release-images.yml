@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Release container images
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build and test before pushing architecture images
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          tag=${GITHUB_REF_NAME#v}
+          test "$tag" = "$(cat VERSION)"
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for target in web mcp worker; do
+            docker build --target "$target" -t "$repository/$target:$tag-$ARCH" .
+          done
+          docker run --rm "$repository/worker:$tag-$ARCH" python scripts/check_worker_runtime.py
+          docker compose -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from tests
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for target in web mcp worker; do docker push "$repository/$target:$tag-$ARCH"; done
+  manifest:
+    needs: build
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Publish versioned multi-platform manifests
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          tag=${GITHUB_REF_NAME#v}
+          for target in web mcp worker; do
+            image="ghcr.io/${GITHUB_REPOSITORY,,}/$target:$tag"
+            docker buildx imagetools create -t "$image" "$image-amd64" "$image-arm64"
+          done

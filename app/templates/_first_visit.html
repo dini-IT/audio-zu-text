@@ -1,0 +1,19 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% from "_icons.html" import icon %}
+<div class="intro-heading" id="upload"><h1>Meine Aufnahmen</h1><form method="post" action="{{ url_for('dismiss_intro') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">Einführung überspringen</button></form></div>
+<section class="intro-card" id="first-visit">
+  <div class="intro-body"><span class="upload-symbol">{{ icon('upload') }}</span><h2>Deine erste Transkription</h2>
+    <p>Wähle eine Aufnahme. Du kannst mitlesen, während der Text entsteht.</p>
+    <div class="intro-actions"><button id="intro-file" class="button primary" type="button">Audiodatei auswählen</button><a href="{{ url_for('youtube') }}">YouTube-Link eingeben</a></div>
+    <small>Zum Beispiel MP3, M4A oder WAV · bis {{ max_upload_mb }} MB</small></div>
+  <div class="intro-sample"><div><strong>Ein Sonntag im Saal</strong><small>Hörbeispiel mit Transkript · 14 Sek.</small></div><button type="button" class="button" id="sample-open">Beispiel öffnen</button></div>
+</section>
+<dialog id="sample-dialog" aria-labelledby="sample-heading">
+  <form method="dialog"><button class="button small">Schliessen</button></form>
+  <h2 id="sample-heading">Ein Sonntag im Saal</h2>
+  <audio id="sample-audio" controls preload="none" src="{{ url_for('static', filename='sample/sonntag.m4a') }}"></audio>
+  {% for start,label,words in [(0,'00:00','Am Sonntag treffen wir uns um zehn Uhr im grossen Saal.'),(3.971,'00:04','Nach der Musik beginnt die Predigt. Das Thema ist Vertrauen.'),(8.513,'00:09','Anschliessend gibt es Kaffee. Wer mag, bleibt noch zum Gespräch.')] %}
+    <p class="sample-cue"><button class="text-button" type="button" data-seconds="{{ start }}" aria-label="Ab {{ label }} abspielen">{{ label }}</button> {{ words }}</p>
+  {% endfor %}
+  <div class="intro-actions"><a class="button" download href="{{ url_for('static', filename='sample/sonntag.m4a') }}">Beispieldatei laden</a><a download href="{{ url_for('static', filename='sample/sonntag.txt') }}">Text herunterladen</a></div>
+</dialog>

@@ -3,7 +3,7 @@
 {% from "_icons.html" import icon %}
 {% block content %}
 <div class="page-content" id="dashboard">
-  {% include "_transcription_heading.html" %}
+  {% if introduction %}{% include "_first_visit.html" %}{% else %}{% include "_transcription_heading.html" %}{% endif %}
 
   <section class="upload-panel" aria-labelledby="upload-heading">
     <div class="section-title"><h2 id="upload-heading">Neue Transkription</h2></div>
@@ -24,8 +24,8 @@
       <p class="form-error" id="upload-error" role="alert" hidden></p>
       <div class="upload-progress" id="upload-progress" hidden><progress id="progress-bar" max="100" value="0"></progress><span id="progress-label" role="status">Datei wird übertragen …</span></div>
     </form>
-    <div class="worker-line" role="status"><span class="dot" id="worker-dot"></span><span id="worker-label">Verbindung wird geprüft …</span></div>
   </section>
+  <div class="worker-line intro-status" role="status"><span class="dot" id="worker-dot"></span><span id="worker-label">Verbindung wird geprüft …</span></div>
 
   <section class="recordings-section" aria-labelledby="recordings-heading">
     <div class="list-heading">

@@ -281,8 +281,9 @@ def enqueue():
                 source_path=item.get('parentReference', {}).get('path'), request_key=key))
     results = []
     with sessions.begin() as db:
-        require_active_owner(db, current_user().id)
+        owner = require_active_owner(db, current_user().id)
         for values in jobs:
+            owner.first_visit = False
             inserted = db.scalar(insert(Job).values(**values).on_conflict_do_nothing(
                 index_elements=[Job.request_key]).returning(Job.id))
             job_id = inserted or db.scalar(select(Job.id).where(Job.request_key == values['request_key']))

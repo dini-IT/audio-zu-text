@@ -39,7 +39,9 @@ def test_rejects_links_outside_single_youtube_video(url):
         video_id(url)
 
 
-def test_transcription_views_link_to_each_other_and_show_the_selected_form(app, client):
+def test_transcription_views_link_to_each_other_and_show_the_selected_form(app, client, token):
+    assert 'href="/youtube">YouTube-Link eingeben</a>' in client.get("/").text
+    assert client.post("/erste-schritte/abschliessen", data={"csrf_token": token}).status_code == 303
     recordings = client.get("/").text
     youtube = client.get("/youtube").text
     assert "Aus Microsoft 365" not in recordings

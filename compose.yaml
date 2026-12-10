@@ -49,9 +49,7 @@ services:
 
   migrate:
     user: ${LOCAL_BOOTSTRAP_USER:-1000:1000}
-    build:
-      context: .
-      target: web
+    image: ${IMAGE_PREFIX:-ghcr.io/dini-it/audio-zu-text}/web:${IMAGE_TAG:-0.8.0}
     environment:
       <<: *environment
       LOCAL_ADMIN_USERNAME: ${LOCAL_ADMIN_USERNAME:-admin}
@@ -64,9 +62,7 @@ services:
         condition: service_healthy
 
   backfill:
-    build:
-      context: .
-      target: web
+    image: ${IMAGE_PREFIX:-ghcr.io/dini-it/audio-zu-text}/web:${IMAGE_TAG:-0.8.0}
     environment: *environment
     command: [python, -m, app.backfill]
     volumes:
@@ -76,9 +72,7 @@ services:
         condition: service_completed_successfully
 
   web:
-    build:
-      context: .
-      target: web
+    image: ${IMAGE_PREFIX:-ghcr.io/dini-it/audio-zu-text}/web:${IMAGE_TAG:-0.8.0}
     environment:
       <<: *environment
       TRUST_PROXY: 'true'
@@ -98,9 +92,7 @@ services:
     restart: unless-stopped
 
   mcp:
-    build:
-      context: .
-      target: mcp
+    image: ${IMAGE_PREFIX:-ghcr.io/dini-it/audio-zu-text}/mcp:${IMAGE_TAG:-0.8.0}
     environment: *environment
     expose:
       - '8000'
@@ -117,9 +109,7 @@ services:
     restart: unless-stopped
 
   importer:
-    build:
-      context: .
-      target: web
+    image: ${IMAGE_PREFIX:-ghcr.io/dini-it/audio-zu-text}/web:${IMAGE_TAG:-0.8.0}
     environment: *environment
     command: [python, -m, app.file_importer]
     volumes:
@@ -162,9 +152,7 @@ services:
     restart: unless-stopped
 
   notifier:
-    build:
-      context: .
-      target: web
+    image: ${IMAGE_PREFIX:-ghcr.io/dini-it/audio-zu-text}/web:${IMAGE_TAG:-0.8.0}
     environment: *environment
     command: [python, -m, app.notifier]
     depends_on:
@@ -178,9 +166,7 @@ services:
     restart: unless-stopped
 
   worker:
-    build:
-      context: .
-      target: worker
+    image: ${IMAGE_PREFIX:-ghcr.io/dini-it/audio-zu-text}/worker:${IMAGE_TAG:-0.8.0}
     environment: *environment
     volumes:
       - ${DATA_PATH:-./data}:/data

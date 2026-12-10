@@ -83,7 +83,7 @@ def test_health_requires_current_schema(app):
             assert requests.get(settings.base_url + '/healthz', timeout=5).status_code == 503
         finally:
             with sessions.begin() as db:
-                db.execute(text("UPDATE alembic_version SET version_num='008'"))
+                db.execute(text("UPDATE alembic_version SET version_num='009'"))
 
 
 def test_real_http_sdk_tools_schema_owner_and_transcript(app):

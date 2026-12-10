@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT_FILES = {
     '.dockerignore', '.editorconfig', '.env.example', '.gitignore',
-    'Dockerfile', 'compose.yaml', 'compose.test.yaml', 'alembic.ini', 'start.sh',
+    'Dockerfile', 'compose.yaml', 'compose.build.yaml', 'compose.test.yaml', 'alembic.ini', 'start.sh',
     'README.md', 'GLOSSARY.md', 'LICENSE', 'LICENSING.md', 'THIRD_PARTY_NOTICES.md',
     'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'VERSION', 'VERSION.license',
     'requirements.txt', 'requirements-cpu.txt', 'requirements-mcp.txt', 'requirements-worker.txt',
@@ -31,7 +31,7 @@ def source_files(root):
             continue
         if path.name.startswith('.env') and relative.as_posix() != '.env.example':
             continue
-        if path.suffix.lower() in EXCLUDED_SUFFIXES:
+        if path.suffix.lower() in EXCLUDED_SUFFIXES and relative.as_posix() != 'app/static/sample/sonntag.m4a':
             continue
         if path.is_symlink():
             raise ValueError(f'Source symlinks must be replaced with reviewed files: {relative}')

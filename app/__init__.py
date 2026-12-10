@@ -13,7 +13,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
 
 from .config import Settings
-from .models import SCHEMA_REVISION, Job, Transcript, Worker, utcnow
+from .models import SCHEMA_REVISION, User, Job, Transcript, Worker, utcnow
 from .m365_routes import bp as m365_blueprint
 from .local_auth import bp as local_blueprint
 from .local_credentials import hash_password
@@ -164,7 +164,14 @@ def create_app(settings=None):
 
     @app.get("/")
     def index():
-        return render_template("index.html", page_sizes=RECORDINGS_PAGE_SIZES)
+        return render_template("index.html", page_sizes=RECORDINGS_PAGE_SIZES,
+                               introduction=current_user().first_visit or request.args.get("intro") == "1")
+
+    @app.post("/erste-schritte/abschliessen")
+    def dismiss_intro():
+        with sessions.begin() as db:
+            require_active_owner(db, current_user().id).first_visit = False
+        return redirect(url_for("index"), code=303)
 
     @app.get("/youtube")
     def youtube():

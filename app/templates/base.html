@@ -9,9 +9,9 @@
   <meta name="theme-color" content="{{ branding.primary_color }}">
   <title>{% block title %}Aufnahmen{% endblock %} · {{ branding.name }}</title>
   {% if branding.logo %}<link rel="icon" href="{{ url_for('branding.logo') }}">{% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261208-reader') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261210-first-visit') }}">
   <link rel="stylesheet" href="{{ url_for('branding.theme') }}">
-  <script src="{{ url_for('static', filename='app.js', v='20261208-reader') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v='20261210-first-visit') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -48,6 +48,7 @@
       </div>
       {% else %}<a class="nav-item {{ 'active' if request.endpoint == 'auth.login' else '' }}" {% if request.endpoint == 'auth.login' %}aria-current="page"{% endif %} href="{{ url_for('auth.login') }}">{{ "Lokal anmelden" if local_mode else "Mit Microsoft anmelden" }}</a>{% endif %}
       <div class="nav-footer">
+        {% if current_user %}<a class="nav-item nav-docs" href="{{ url_for('index', intro=1) }}">{{ icon('book') }} Erste Schritte</a>{% endif %}
         <a class="nav-item nav-docs {{ 'active' if request.blueprint == 'api_docs' else '' }}" {% if request.blueprint == 'api_docs' %}aria-current="page"{% endif %} href="{{ url_for('api_docs.index') }}">{{ icon('book') }} API-Dokumentation</a>
       </div>
     </nav>

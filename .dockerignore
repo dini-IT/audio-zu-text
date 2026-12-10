@@ -26,6 +26,7 @@ compose.override.yml
 *.sqlite3
 *.mp3
 *.m4a
+!app/static/sample/sonntag.m4a
 *.wav
 *.mp4
 *.opus
@@ -41,3 +42,6 @@ reports/
 
 # Operator-provided logos are runtime configuration.
 branding/
+
+.homelab-ready
+.start-*

@@ -203,6 +203,7 @@ class JobService:
                     size_bytes=size, duration_seconds=duration, language=language, speakers=speakers,
                     model=model, audio_sha256=sha.hexdigest(), request_key=key,
                     request_fingerprint=digest if key else None, **extra)
+                owner.first_visit = False
                 db.add(job)
             return job
         except Exception as exc:
