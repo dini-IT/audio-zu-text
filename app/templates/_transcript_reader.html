@@ -1,0 +1,35 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% from "_icons.html" import icon %}
+{% set has_audio = job.source == "local" or job.imported_at %}
+<section class="transcript-panel reader" aria-labelledby="reader-title">
+  <div class="transcript-header">
+    <h2 id="reader-title">Transkript</h2>
+    <div class="download-actions">
+      {% if passages %}<button type="button" class="button small" id="copy-transcript" hidden>Text kopieren</button>{% endif %}
+      <a class="button small" href="{{ url_for('download', job_id=job.id, kind='txt') }}">TXT ↓</a>
+      <a class="button small" href="{{ url_for('download', job_id=job.id, kind='html') }}">HTML ↓</a>
+    </div>
+  </div>
+  {% if passages %}
+  <div class="reader-tools" role="search" aria-label="Transkriptsuche" hidden>
+    <label class="search">{{ icon('search') }}<input type="search" id="reader-query" aria-label="Im Transkript suchen" placeholder="Im Transkript suchen" autocomplete="off"></label>
+    <span id="reader-count" role="status" aria-live="polite"></span>
+    <div class="reader-navigation">
+      <button type="button" class="button small" id="reader-prev" aria-label="Vorheriger Treffer" title="Vorheriger Treffer (Umschalt + Eingabe)" disabled>↑</button>
+      <button type="button" class="button small" id="reader-next" aria-label="Nächster Treffer" title="Nächster Treffer (Eingabe)" disabled>↓</button>
+      {% if has_audio %}<button type="button" class="button small" id="reader-listen" hidden>Treffer anhören</button>{% endif %}
+    </div>
+  </div>
+  <div id="transcript-text" tabindex="0" role="region" aria-label="Transkript lesen">
+    {% for passage in passages %}
+    <div class="reader-passage"{% if passage.start_ms is not none %} data-start="{{ passage.start_ms }}"{% endif %}>
+      {% if passage.label %}{% if has_audio %}<button type="button" class="reader-time" aria-label="Ab {{ passage.label }} abspielen" disabled>{{ passage.label }}</button>{% else %}<span class="reader-time">{{ passage.label }}</span>{% endif %}{% endif %}
+      <p class="reader-words">{% for cue in passage.cues %}<span{% if cue.start_ms is not none %} data-start="{{ cue.start_ms }}"{% endif %}>{{ cue.text }}{% if not loop.last %} {% endif %}</span>{% endfor %}</p>
+    </div>
+    {% endfor %}
+  </div>
+  <p id="reader-playback-status" role="status" hidden></p>
+  {% else %}<p class="reader-empty">Das Transkript ist nicht in der Datenbank vorhanden.</p>{% endif %}
+  {% if transcript_details %}<details class="reader-details"><summary>Transkriptionsdetails</summary><pre>{{ transcript_details }}</pre></details>{% endif %}
+  <p class="transcript-note">Automatisch transkribiert. Prüfe Namen und wichtige Aussagen anhand der Aufnahme.</p>
+</section>

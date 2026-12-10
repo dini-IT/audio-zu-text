@@ -1,69 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Getting Started
 
-Ziel: eine eigene kurze Aufnahme hochladen und das erste Transkript herunterladen.
-Diese Anleitung beginnt mit einer lokalen Installation auf dem Docker-Rechner.
-Für den Betrieb auf einem Server gelten zusätzlich die
-[DNS-/HTTPS-Schritte](installation.md#andere-domain-oder-ports).
-
-## 1. Voraussetzungen prüfen
-
-Docker mit Compose v2 oder neuer, Python 3, OpenSSL und Internetzugang müssen
-vorhanden sein. Plane mindestens 8 GB Docker-RAM und mehrere GB freien Speicher
-ein; die Referenzinstallation nutzt 4 CPUs und 16 GiB RAM. Für den M365-Modus benötigst du einen
-Microsoft-Entra-Mandanten und die Berechtigung, eine eigene App samt Rollen
-und Benutzerzuweisungen einzurichten. Es gibt keinen anonymen Benutzerzugang.
-
-```sh
-docker version
-docker compose version
-python3 --version
-openssl version
-```
-
-## 2. Audio-zu-Text starten
-
-```sh
-git clone --branch v0.6.0 https://github.com/dini-IT/audio-zu-text.git
-cd audio-zu-text
-./start.sh
-```
-
-`start.sh` erzeugt zufällige Geheimnisse in `.env`, ein lokales TLS-Zertifikat und
-die Datenverzeichnisse. Es baut die Images und startet die Dienste. Beim ersten
-Mal werden Software und Sprachmodelle heruntergeladen; der Worker kann länger
-mit der Vorbereitung beschäftigt sein. Die Anwendung wird anfangs nur an
-`127.0.0.1` gebunden.
-
-Erfolgskontrolle:
-
-```sh
-docker compose ps
-docker compose logs --tail=100 worker
-```
-
-Einmalige Migrationsdienste dürfen mit Status `Exited (0)` enden. Die dauerhaften
-Dienste sollen laufen und gesund sein. Ein laufender Worker kann seine Modelle
-noch vorbereiten; vor der Probetranskription auf die Bereitschaftsanzeige warten.
-
-## 3. Die lokale HTTPS-Adresse erreichbar machen
-
-`audio.test` auf dem verwendeten Rechner auf `127.0.0.1` auflösen, beispielsweise
-über diesen Eintrag in dessen Hosts-Datei:
-
-```text
-127.0.0.1 audio.test
-```
-
-Dem konkret erzeugten Zertifikat `tls/audio.test.crt` im Betriebssystem bzw.
-Browser vertrauen. Die [Installationsanleitung](installation.md#lokaler-einstieg)
-beschreibt das Vorgehen. Danach `https://audio.test` öffnen: Die Anmeldeseite mit
-dem Hinweis zur Betreiber-Einrichtung sollte ohne Zertifikatswarnung erscheinen.
-Keine TLS-Prüfung abschalten.
-
-Wenn Browser und Docker auf verschiedenen Rechnern laufen, ist `127.0.0.1` nicht
-die Serveradresse. Dann zuerst [Serverdomain, DNS und HTTPS](installation.md)
-einrichten; alle folgenden Callback-Adressen müssen diese tatsächliche Domain verwenden.
+Für die Installation auf dem eigenen Rechner oder einem Server im LAN mit dem [Homelab-Startassistenten](homelab.md) beginnen. Er zeigt für beide Wege die Adresse, das Zertifikat und den nächsten Anmeldeschritt.
 
 ## Lokalen Admin einrichten
 
@@ -87,13 +25,13 @@ Betreiber eine neue Datei mit eigenem, zufälligem Passwort bereitstellen und
 `docker compose run --rm --no-deps migrate python -m app.manage reissue-local-admin`
 ausführen. Passwörter und Authenticator-Schlüssel gehören nicht in Tickets oder Logs.
 `.env` mit dem Installationsschlüssel separat und geschützt zusammen mit dem
-Datenbank-Backup aufbewahren. Für den ersten Upload weiter bei Abschnitt 5.
+Datenbank-Backup aufbewahren. Weiter mit [der ersten Aufnahme](#die-erste-aufnahme-transkribieren).
 
-## 4. Microsoft-Anmeldung einrichten
+## Microsoft-Anmeldung einrichten
 
 In Entra eine **Single-Tenant-App** namens **Audio-zu-Text** registrieren:
 
-1. Web-Callback `https://audio.test/auth/callback` anlegen.
+1. Den vom Assistenten ausgegebenen Web-Callback anlegen, zum Beispiel `https://localhost:8443/auth/callback`.
 2. App-Rollen für Benutzer/Gruppen mit den Werten `Audio.Admin` und `Audio.User` anlegen.
 3. Bei der Unternehmensanwendung Benutzerzuweisung verlangen und dem eigenen
    Betreiberkonto `Audio.Admin` zuweisen. Weitere Benutzer erhalten `Audio.User`.
@@ -113,10 +51,10 @@ Für die vollständigen Portal-Schritte und optionalen OneDrive-/SharePoint-Zugr
 siehe [Entra und Microsoft 365](entra.md). Für einen lokalen Upload sind keine
 Graph-Dateiberechtigungen nötig. MFA und Conditional Access bleiben Sache des Mandanten.
 
-## 5. Die erste Aufnahme transkribieren
+## Die erste Aufnahme transkribieren
 
-1. `https://audio.test` öffnen und **Mit Microsoft anmelden** wählen.
-2. Eine eigene kurze Aufnahme hochladen, zum Beispiel 20 bis 60 Sekunden Sprache.
+1. Die beim Start ausgegebene Adresse öffnen und mit der gewählten Anmeldeart anmelden.
+2. **Audiodatei auswählen** anklicken und eine eigene kurze Aufnahme wählen. Zum Ausprobieren kannst du auch unter **Beispiel öffnen → Beispieldatei laden** das mitgelieferte Hörbeispiel herunterladen und anschliessend auswählen.
 3. Sprache wählen und für den ersten Test die Sprechererkennung ausschalten.
 4. Den Auftrag öffnen: Das **Live-Transkript** wächst mit jedem erkannten Abschnitt.
    Der Balken zeigt den geschätzten Gesamtfortschritt, einschliesslich Vorbereitung
@@ -189,7 +127,7 @@ Vor einem breiteren Einsatz eine Sicherung samt Wiederherstellung prüfen.
 
 | Beobachtung | Nächster Schritt |
 |---|---|
-| Browser findet `audio.test` nicht | Namensauflösung auf dem Browser-Rechner prüfen |
+| Browser findet den LAN-Server nicht | Prüfen, ob der gewählte DNS-Name auf dem Browsergerät zur LAN-IP des Servers auflöst |
 | Zertifikatswarnung | Domain und konkretes Zertifikat prüfen; korrektes Zertifikatsvertrauen herstellen |
 | Microsoft meldet eine falsche Umleitungsadresse | URI einschliesslich Schema, Port und `/auth/callback` mit `/auth/setup` abgleichen |
 | Anmeldung wird trotz erfolgreichem Microsoft-Login abgelehnt | Mandant, Benutzerzuweisung und exakten Rollenwert `Audio.User`/`Audio.Admin` prüfen |

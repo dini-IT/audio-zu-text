@@ -14,7 +14,7 @@ const loginRequired = response => {
 if ($("#dashboard")) {
   // Keep links to the former inline YouTube form working after the move.
   function followYouTubeBookmark() {
-    if (window.location.hash === "#youtube-url") window.location.replace($("#youtube-tab").href + "#youtube-url");
+    if (window.location.hash === "#youtube-url") window.location.replace(($("#youtube-tab")?.href || "/youtube") + "#youtube-url");
   }
   followYouTubeBookmark();
   window.addEventListener("hashchange", followYouTubeBookmark);
@@ -95,7 +95,34 @@ if ($("#dashboard")) {
   loadJobs();
 
   const form = $("#upload-form"), input = $("#audio"), dropzone = $("#dropzone"), button = $("#submit-button");
+  const introduction = $("#first-visit");
+  const panel = form.closest(".upload-panel");
+  if (introduction) {
+    panel.hidden = true;
+    $(".recordings-section").hidden = true;
+    $("#intro-file").addEventListener("click", () => input.click());
+    const dialog = $("#sample-dialog"), audio = $("#sample-audio");
+    $("#sample-open").addEventListener("click", () => dialog.showModal());
+    dialog.addEventListener("close", () => audio.pause());
+    const cues = Array.from(dialog.querySelectorAll("[data-seconds]"));
+    for (const cue of cues) cue.addEventListener("click", () => {
+      audio.currentTime = Number(cue.dataset.seconds);
+      audio.play().catch(() => audio.focus());
+    });
+    audio.addEventListener("timeupdate", () => {
+      const current = cues.filter(cue => Number(cue.dataset.seconds) <= audio.currentTime).at(-1);
+      for (const cue of cues) {
+        if (cue === current && !audio.ended) cue.parentElement.setAttribute("aria-current", "time");
+        else cue.parentElement.removeAttribute("aria-current");
+      }
+    });
+  }
   function selectionChanged() {
+    if (introduction && input.files.length) {
+      panel.hidden = false;
+      introduction.hidden = true;
+      $("#language").focus();
+    }
     const file = input.files[0];
     $("#file-title").textContent = file ? file.name : "Audiodatei hier ablegen";
     $("#file-description").textContent = file ? `${(file.size / 1024 / 1024).toFixed(1)} MB · Klicken, um die Datei zu wechseln` : "oder Datei auswählen";
@@ -181,9 +208,6 @@ if (detail && ["queued", "importing", "running", "cancelling"].includes(detail.d
   }
   poll();
 }
-if ($("#copy-transcript")) $("#copy-transcript").addEventListener("click", async () => {
-  try {await navigator.clipboard.writeText($("#transcript-text").textContent); $("#copy-transcript").textContent = "Kopiert ✓";} catch {$("#copy-transcript").textContent = "Bitte TXT herunterladen";}
-});
 
 if ($("#m365-browser")) {
   let location = {source:"onedrive", site:"", drive:"", folder:"", q:""};

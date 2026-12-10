@@ -41,3 +41,8 @@ reports/
 
 # Operator-provided logos are runtime configuration.
 branding/
+
+.homelab-ready
+.start-*
+
+!app/static/sample/sonntag.m4a

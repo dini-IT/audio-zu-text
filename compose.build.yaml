@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+services:
+  migrate:
+    build:
+      context: .
+      target: web
+  backfill:
+    build:
+      context: .
+      target: web
+  web:
+    build:
+      context: .
+      target: web
+  mcp:
+    build:
+      context: .
+      target: mcp
+  importer:
+    build:
+      context: .
+      target: web
+  notifier:
+    build:
+      context: .
+      target: web
+  worker:
+    build:
+      context: .
+      target: worker

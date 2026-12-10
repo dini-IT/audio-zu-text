@@ -59,7 +59,7 @@ def create_import(settings, sessions, owner_id, file, language, speakers, idempo
     inputs = [file, language, speakers]
     digest = fingerprint([*inputs, model])
     with sessions.begin() as db:
-        require_active_owner(db, owner_id)
+        owner = require_active_owner(db, owner_id)
         previous = existing_request(db, key, digest, legacy_digest=fingerprint(inputs), model=model)
         if previous:
             return previous
@@ -71,6 +71,7 @@ def create_import(settings, sessions, owner_id, file, language, speakers, idempo
             duration_seconds=0, language=language, speakers=speakers, model=model,
             source="mcp", status="queued", request_key=key, request_fingerprint=digest,
             remote_url_ciphertext=cipher(settings).encrypt(file["download_url"].encode()).decode())
+        owner.first_visit = False
         db.add(job)
     return job
 

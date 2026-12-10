@@ -1,13 +1,14 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
 {% extends "base.html" %}
 {% block title %}{{ job.filename }}{% endblock %}
+{% block head %}{% if job.status == 'completed' %}<script defer src="{{ url_for('static', filename='reader.js') }}"></script>{% endif %}{% endblock %}
 {% block content %}
 <div class="page-content detail-content" id="job-detail" data-status="{{ job.status }}" data-status-url="{{ url_for('job_status', job_id=job.id) }}">
   <a class="back-link" href="{{ url_for('index') }}">← Alle Aufnahmen</a>
   <div class="detail-heading"><p class="eyebrow">AUFNAHME</p><h1>{{ job.filename }}</h1><div class="detail-meta"><span class="status {{ job.status }}">{{ statuses[job.status] }}{% if job.status == "completed" %} · 100 %{% endif %}</span><span>{{ languages[job.language] }}</span>{% if job.source in ("youtube", "youtube_live") and not job.imported_at %}<span>YouTube</span>{% else %}<span>{{ (job.duration_seconds // 60)|int }} Min. {{ (job.duration_seconds % 60)|int }} Sek.</span><span>{{ (job.size_bytes / 1024 / 1024)|round(1) }} MB</span>{% endif %}</div></div>
   {% if job.source == "local" or job.imported_at %}<section class="audio-panel"><div><span class="audio-symbol" aria-hidden="true">≋</span><div><strong>Originalaufnahme</strong><p>Originaldatei auf dem Server</p></div></div><audio controls preload="metadata" src="{{ url_for('download', job_id=job.id, kind='audio', play=1) }}">Dein Browser kann diese Datei nicht abspielen.</audio><a class="button small" href="{{ url_for('download', job_id=job.id, kind='audio') }}">Audio herunterladen ↓</a></section>{% endif %}
   {% if job.status == 'completed' %}
-    <section class="transcript-panel"><div class="transcript-header"><div><h2>Transkript</h2></div><div class="download-actions"><button type="button" class="button small" id="copy-transcript">Text kopieren</button><a class="button small" href="{{ url_for('download', job_id=job.id, kind='txt') }}">TXT ↓</a><a class="button small" href="{{ url_for('download', job_id=job.id, kind='html') }}">HTML ↓</a></div></div><div class="transcript-text" id="transcript-text">{{ transcript or 'Das Transkript ist nicht in der Datenbank vorhanden.' }}</div><p class="transcript-note">Automatisch transkribiert. Prüfe Namen und wichtige Aussagen anhand der Aufnahme.</p></section>
+    {% include "_transcript_reader.html" %}
   {% elif job.status == 'cancelled' %}
     <section class="processing-panel"><h2>Transkription abgebrochen</h2><p>Die Verarbeitung wurde beendet. Es wurde kein fertiges Transkript veröffentlicht.</p>
       {% if job.source == 'local' or job.imported_at %}<p>Deine Originalaufnahme bleibt gespeichert.</p>{% endif %}

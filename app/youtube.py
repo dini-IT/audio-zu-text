@@ -46,7 +46,7 @@ def create_youtube_job(service, url, mode="after_stream", language="auto", speak
     key = request_identity(service.owner_id, idempotency_key, "youtube")
     digest = fingerprint([identity, mode, language, speakers, model])
     with service.sessions.begin() as db:
-        require_active_owner(db, service.owner_id)
+        owner = require_active_owner(db, service.owner_id)
         previous = existing_request(db, key, digest)
         if previous:
             return previous
@@ -54,5 +54,6 @@ def create_youtube_job(service, url, mode="after_stream", language="auto", speak
                   source=SOURCES[mode], source_url=f"https://www.youtube.com/watch?v={identity}",
                   language=language, speakers=speakers, model=model, size_bytes=0, duration_seconds=0,
                   request_key=key, request_fingerprint=digest if key else None)
+        owner.first_visit = False
         db.add(job)
     return job

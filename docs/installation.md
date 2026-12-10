@@ -6,11 +6,10 @@
 - Docker Engine mit Compose v2 oder Docker Desktop; Zugriff auf den Docker-Daemon.
 - Python 3 und OpenSSL; auf macOS wird eine vorhandene Homebrew-Version von OpenSSL bevorzugt.
 - Mindestens 8 GB Docker-RAM als Ausgangspunkt und mehrere GB freier Speicher für Images und Modelle.
-- Microsoft-Entra-Mandant und Berechtigung zur Registrierung einer Anwendung.
-- Internet für Build, Modell-Download und Microsoft-Anmeldung. Audio wird mit noScribe auf dem Server verarbeitet.
+- Für den optionalen Microsoft-Modus einen Entra-Mandanten mit Berechtigung zur App-Registrierung.
+- Internet für den Download der Images und Modelle sowie für die optionale Microsoft-Anmeldung. Audio wird mit noScribe auf dem Server verarbeitet.
 
-Die mitgelieferten Images verwenden Linux und CPU-Verarbeitung. Native Abhängigkeiten
-sind umfangreich; der erste Build und Modell-Download dauern entsprechend länger.
+Die vorgebauten Images verwenden Linux und CPU-Verarbeitung. Beim ersten Start lädt der Worker die Modelle in ein dauerhaftes Docker-Volume.
 Die zusammengehörigen CPU-Pakete stehen in `requirements-cpu.txt`. Der Worker
 verwendet diese Datei auch als Versionsgrenzen für nachfolgende Installationen;
 die abschliessende Prüfung lädt die nativen Bibliotheken tatsächlich. Ein
@@ -35,52 +34,7 @@ und echter Probetranskription einschliesslich Sprechererkennung freigeben.
 
 ## Lokaler Einstieg
 
-1. Repository klonen und starten:
-
-   ```sh
-   git clone --branch v0.6.0 https://github.com/dini-IT/audio-zu-text.git
-   cd audio-zu-text
-   ./start.sh
-   ```
-
-   Bei fehlender `.env` erzeugt `start.sh` zufällige Datenbank- und Sitzungsschlüssel.
-   Ein fehlender `M365_TOKEN_KEY` wird ergänzt; bestehende Geheimnisse werden erhalten.
-   `.env.example` beschreibt die Optionen, enthält aber keine nutzbaren Geheimnisse.
-   Die Platzhalter daraus nicht als Zugangsdaten übernehmen.
-
-2. `audio.test` lokal auf `127.0.0.1` auflösen, z. B. mit diesem Eintrag in `/etc/hosts`:
-
-   ```text
-   127.0.0.1 audio.test
-   ```
-
-3. Dem **konkret erzeugten** Zertifikat `tls/audio.test.crt` im lokalen
-   Betriebssystem/Browser vertrauen. Für den macOS-Anmeldeschlüsselbund:
-
-   ```sh
-   security add-trusted-cert -r trustRoot -p ssl      -k "$HOME/Library/Keychains/login.keychain-db" tls/audio.test.crt
-   ```
-
-   Auf anderen Systemen den Zertifikatsspeicher nach den Vorgaben des Betriebssystems
-   verwenden. Keine Zertifikatsprüfung abschalten. Selbstsignierte Zertifikate sind
-   für den lokalen Einstieg gedacht, nicht für öffentlich erreichbare Installationen.
-
-4. [Entra konfigurieren](entra.md), dann `https://audio.test` öffnen.
-   Der Setup-Befehl benötigt einen gestarteten Webdienst:
-
-   ```sh
-   docker compose exec web python -m app.manage configure-entra
-   ```
-
-5. Dienstzustand und Modellvorbereitung prüfen:
-
-   ```sh
-   docker compose ps
-   docker compose logs --tail=100 worker
-   ```
-
-`BIND_ADDRESS=127.0.0.1` gibt standardmässig nur Ports auf dem eigenen Rechner frei.
-Die Domain `.test` ist für Tests reserviert und muss lokal aufgelöst werden.
+Für eine Neuinstallation dem [Homelab-Startassistenten](homelab.md) folgen. Für bestehende Installationen gelten weiterhin die Werte aus deren privater `.env`. Die lokalen Zertifikate befinden sich unter `tls/<APP_DOMAIN>.crt`. Der Assistent gibt die vollständige Adresse einschliesslich eines abweichenden Ports aus.
 
 ## Andere Domain oder Ports
 

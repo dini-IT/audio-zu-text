@@ -4,14 +4,13 @@
 Selbst gehostete Transkription mit **noScribe**, Webanmeldung über Microsoft Entra oder lokale Konten,
 Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server verarbeitet.
 
-**Version 0.6.0** ergänzt eine durchsuchbare Benutzerübersicht für Administratoren.
-Sie zeigt Rolle, Zugriffsstatus und letzte Webanmeldung für die Konten der Installation.
-[Release-Notizen und Upgrade](docs/release-0.6.0.md)
+Der Einstieg für v0.8.0 umfasst lokale Konten, einen Homelab-Startassistenten und ein mitgeliefertes Hörbeispiel. [Auf dem eigenen Rechner oder im Heimnetz starten](docs/homelab.md)
 
 ## Funktionen
 
 - Audio hochladen, Verarbeitung verfolgen, Original und Transkript herunterladen.
 - Live-Transkript und geschätzter Fortschritt in Prozent während der Verarbeitung.
+- Fertige Transkripte in Absätzen lesen, nach Begriffen suchen und über eine Zeitmarke oder «Treffer anhören» zur Audiostelle springen. Eingabe und Umschalt+Eingabe wechseln zwischen Treffern.
 - Warteschlangenposition und grobe Wartezeit bis zum Start.
 - Wartende oder laufende Transkriptionen abbrechen und später neu starten.
 - Optionale persönliche Aufbewahrungsfrist und zentrale Höchstfrist für Aufnahmen.
@@ -49,45 +48,30 @@ die [Trixie-Upgrade-Anleitung](docs/upgrading-trixie.md) beachten.
 
 ### Neuinstallation mit lokalen Konten
 
-Für eine frische Installation mit lokalen Konten den Release auschecken und starten.
+Das zur gewünschten Version gehörende Tar-Archiv von der [Release-Seite](https://github.com/dini-IT/audio-zu-text/releases) herunterladen und entpacken. Im entpackten Verzeichnis `./start.sh` ausführen und **local** für lokale Konten bestätigen.
 
-```sh
-git clone --branch v0.6.0 https://github.com/dini-IT/audio-zu-text.git
-cd audio-zu-text
-AUTH_MODE=local ./start.sh
-```
+- **Auf meinem Rechner** – `rechner` wählen und die ausgegebene Adresse öffnen. Der Vorschlag ist `https://localhost:8443`.
+- **Auf meinem Server** – `server` wählen, den internen DNS-Namen und die LAN-IP angeben. Die Ausgabe zeigt, welchen DNS-Eintrag die anderen Geräte im Heimnetz brauchen.
 
-Mit `admin` und dem Initialpasswort aus `private/bootstrap/admin-initial-password`
-anmelden. Es gilt ab der Kontoerstellung 48 Stunden. Beim ersten Login ein eigenes
-Passwort setzen, den QR-Code mit der Authenticator-App scannen oder den
-Einrichtungsschlüssel manuell eingeben. Den sechsstelligen Code bestätigen und die
-acht Wiederherstellungscodes sichern.
-
-Unter **Administration** weitere lokale Konten anlegen. Für diese ist MFA unter
-**Kontosicherheit** optional. Im lokalen Modus stehen die Weboberfläche und die
-REST-API mit persönlichen Tokens zur Verfügung. Microsoft-Dateiimport und MCP
-verwenden die Entra-Anmeldung. [Anmeldeparameter](#anmeldeart-und-lokale-konten)
-und [Anleitung für den ersten Login](docs/getting-started.md#lokalen-admin-einrichten).
+Die [Homelab-Anleitung](docs/homelab.md) führt vom ersten Login bis zum eigenen Transkript der Beispieldatei.
 
 ### Neuinstallation mit Microsoft Entra
 
-1. Version 0.6.0 klonen und mit Entra-Anmeldung starten.
+1. Release auspacken und für Entra starten.
 
    ```sh
-   git clone --branch v0.6.0 https://github.com/dini-IT/audio-zu-text.git
-   cd audio-zu-text
-   AUTH_MODE=m365 ./start.sh
+   ./start.sh --target rechner --auth m365
    ```
 
    Das Skript erzeugt `.env` mit zufälligen Geheimnissen sowie ein lokales Zertifikat.
-   Der erste Build und Modell-Download brauchen Zeit. `.env.example` enthält nur
+   Beim ersten Start werden Container-Images und Sprachmodelle heruntergeladen. `.env.example` enthält nur
    Platzhalter; nicht als fertige Zugangskonfiguration kopieren.
 
-2. Für den lokalen Einstieg `audio.test` auf `127.0.0.1` auflösen und dem erzeugten
-   Zertifikat `tls/audio.test.crt` gezielt vertrauen. Die App ist zunächst nur auf
+2. Für den lokalen Einstieg die ausgegebene Adresse öffnen und dem erzeugten
+   Zertifikat `tls/localhost.crt` gezielt vertrauen. Die App ist zunächst nur auf
    dem Docker-Rechner erreichbar. Für einen Server Domain, DNS und HTTPS gemäss
    [Installation](docs/installation.md) einrichten.
-3. Eine eigene Entra-App mit Web-Callback `https://audio.test/auth/callback`
+3. Eine eigene Entra-App mit Web-Callback `https://localhost:8443/auth/callback`
    registrieren. Rollen `Audio.User` und `Audio.Admin` anlegen, Benutzerzuweisung
    verlangen und das eigene Betreiberkonto `Audio.Admin` zuweisen. Die konkreten
    Schritte stehen unter [Entra](docs/entra.md).
@@ -99,7 +83,7 @@ und [Anleitung für den ersten Login](docs/getting-started.md#lokalen-admin-einr
    docker compose logs --tail=100 worker
    ```
 
-5. `https://audio.test` öffnen, mit Microsoft anmelden und eine kurze eigene
+5. Die konfigurierte Browseradresse öffnen, mit Microsoft anmelden und eine kurze eigene
    Audioaufnahme hochladen. Sobald der Auftrag fertig ist, TXT oder HTML herunterladen.
    OneDrive-/SharePoint-Freigaben sind für diesen ersten Upload nicht nötig.
 
@@ -120,6 +104,8 @@ Zertifikatsvertrauen sowie Entra-Callbacks ebenfalls anpassen.
 |---|---|---|
 | `APP_DOMAIN` | `audio.test` | DNS-Name ohne Protokoll oder Pfad; bestimmt Host-Prüfung, HTTPS-Adresse und Callbacks |
 | `PORT` | `443` | HTTPS-Port; ein anderer Port gehört auch in die Entra-Callbacks |
+| `IMAGE_PREFIX` | `ghcr.io/dini-it/audio-zu-text` | Registry und Repository-Präfix der drei Anwendungsimages |
+| `IMAGE_TAG` | `0.8.0` | Versionskennung der vorgebauten Images |
 | `HTTP_PORT` | `80` | Port für die Weiterleitung von HTTP zu HTTPS |
 | `BIND_ADDRESS` | `127.0.0.1` | Veröffentlichte Host-Schnittstelle; für einen Server dessen passende IP setzen |
 | `CADDY_CONFIG` | `./caddy/Caddyfile` | Lokales TLS; `./caddy/Caddyfile.public` für direkt erreichbares ACME-HTTPS auf TCP 443 |

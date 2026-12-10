@@ -7,7 +7,7 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
-SCHEMA_REVISION = "008"
+SCHEMA_REVISION = "009"
 
 
 def utcnow():
@@ -28,6 +28,7 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(255))
     username: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(16), default="user")
+    first_visit: Mapped[bool] = mapped_column(default=True, server_default="true")
     active: Mapped[bool] = mapped_column(default=True)
     retention_days: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
