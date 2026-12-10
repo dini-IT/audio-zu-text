@@ -15,6 +15,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 
@@ -122,9 +123,43 @@ def prepare_bootstrap(service):
         pass
 
 
+def wait_for_login(domain, authority, endpoint, *, timeout=90):
+    # Preserve the browser's Host and TLS server name before LAN DNS is configured.
+    address, port = endpoint
+    if ":" in address:
+        address = f"[{address}]"
+    command = ["curl", "--disable", "--silent", "--show-error", "--noproxy", "*",
+               "--connect-to", f"{domain}::{address}:{port}", "--cacert", f"tls/{domain}.crt",
+               "--max-filesize", "262144", "--write-out", r"\n%{http_code} %{content_type}",
+               f"https://{authority}/auth/login"]
+    deadline = time.monotonic() + timeout
+    problem = "keine Antwort"
+    while (remaining := deadline - time.monotonic()) > 0:
+        try:
+            result = subprocess.run(command, capture_output=True, timeout=min(3, remaining))
+        except subprocess.TimeoutExpired:
+            problem = "Zeitüberschreitung beim HTTPS-Abruf"
+        else:
+            body, _, status = result.stdout.rpartition(b"\n")
+            if result.returncode:
+                problem = result.stderr.decode(errors="replace").strip() or f"curl-Fehler {result.returncode}"
+            elif status.split(b";", 1)[0].strip().lower() != b"200 text/html":
+                problem = "HTTP " + status.decode(errors="replace")
+            elif (b'<meta name="csrf-token"' in body and body.rstrip().endswith(b"</html>")
+                  and (b'name="csrf_token"' in body or b'href="/auth/setup"' in body)):
+                return
+            else:
+                problem = "unvollständige oder unerwartete Anmeldeseite"
+        time.sleep(min(1, max(0, deadline - time.monotonic())))
+    raise ValueError(f"HTTPS-Anmeldeseite nach {timeout} Sekunden nicht bereit ({problem}). "
+                     "Mit docker compose logs --tail=50 caddy web prüfen und ./start.sh erneut ausführen.")
+
+
 def start(args):
     if not shutil.which("openssl"):
         raise ValueError("OpenSSL fehlt. Bitte zuerst OpenSSL installieren.")
+    if not shutil.which("curl"):
+        raise ValueError("curl fehlt. Bitte zuerst curl für die HTTPS-Prüfung installieren.")
     memory = int(subprocess.check_output(["docker", "info", "--format", "{{.MemTotal}}"], text=True))
     if memory < 8_000_000_000:
         print("Docker stehen weniger als 8 GB RAM zur Verfügung. Die Modellverarbeitung kann fehlschlagen.", flush=True)
@@ -171,14 +206,21 @@ def start(args):
         subprocess.run([*compose, "run", "--rm", "--no-deps", "--user", "root",
                         "--entrypoint", "chown", "web", "-R", "1000:1000", "/data"], check=True)
     subprocess.run([*compose, "up", "-d", "--no-build"], check=True)
-    Path(".homelab-ready").touch(mode=0o600)
     domain = env["APP_DOMAIN"]
     port = str(env["PORT"])
-    url = "https://" + domain + ("" if port == "443" else ":" + port)
+    authority = domain if port == "443" else f"{domain}:{port}"
+    url = f"https://{authority}"
+    https_port = next((p for p in services["caddy"].get("ports", [])
+                       if p["target"] == 443 and p.get("protocol", "tcp") == "tcp"), None)
+    if not https_port or not https_port.get("published"):
+        raise ValueError("Für den HTTPS-Port von Caddy fehlt ein veröffentlichter Host-Port.")
+    bind = ipaddress.ip_address(https_port.get("host_ip") or "0.0.0.0")
+    address = ("::1" if bind.version == 6 else "127.0.0.1") if bind.is_unspecified else str(bind)
+    print("Warte auf die HTTPS-Anmeldeseite …", flush=True)
+    wait_for_login(domain, authority, (address, int(https_port["published"])))
+    Path(".homelab-ready").touch(mode=0o600)
     print(f"Browseradresse: {url}", flush=True)
-    caddy_ports = services["caddy"].get("ports", [])
-    bind = next((p.get("host_ip") for p in caddy_ports if p["target"] == 443), None)
-    if bind and not ipaddress.ip_address(bind).is_loopback:
+    if not bind.is_loopback and not bind.is_unspecified:
         print(f"Im DNS {domain} auf {bind} zeigen lassen.")
     subprocess.run(["openssl", "x509", "-in", f"tls/{domain}.crt", "-noout", "-fingerprint", "-sha256"], check=True)
     print(f"Bei lokalem TLS auf dem Browsergerät tls/{domain}.crt prüfen und vertrauen.")

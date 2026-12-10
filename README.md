@@ -35,7 +35,7 @@ und Schnittstellen; er enthält kein eigenes trainiertes Sprachmodell.
 ## Getting Started
 
 Für den Einstieg brauchst du einen Docker-Rechner (Linux-Container, Compose v2+),
-Python 3, OpenSSL, mindestens 8 GB Docker-RAM, mehrere GB freien Speicher. Für den M365-Modus brauchst du zusätzlich
+Python 3, OpenSSL, curl, mindestens 8 GB Docker-RAM, mehrere GB freien Speicher. Für den M365-Modus brauchst du zusätzlich
 einen Microsoft-Entra-Mandanten mit Berechtigung zur App-Registrierung. Die geprüfte
 Referenzinstallation verwendet Debian 13, 4 CPUs und 16 GiB RAM; der Worker rechnet auf der CPU.
 

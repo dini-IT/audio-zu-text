@@ -41,6 +41,7 @@ CMD ["python", "-m", "app.mcp_server"]
 
 FROM mcp AS test
 USER root
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 COPY requirements-worker.txt /tmp/worker-constraints.txt
 RUN pip install pytest==9.0.3 m3u8 -c /tmp/worker-constraints.txt
 COPY tests ./tests
