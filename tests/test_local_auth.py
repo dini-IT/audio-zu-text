@@ -110,10 +110,11 @@ def test_local_first_login_restart_and_real_second_factor(local_site, monkeypatc
     challenge = fresh.get("/auth/local/setup").text
     assert "authenticator-qr" not in challenge and 'id="totp-key"' not in challenge
     assert fresh.get("/api/jobs").status_code == 401
-    assert submit(fresh, "/auth/local/setup", code=otp(secret)).location == "/"
+    accepted_code = otp(secret)
+    assert submit(fresh, "/auth/local/setup", code=accepted_code).location == "/"
     replay = site.test_client()
     submit(replay, "/auth/login", username="admin", password=PERSONAL)
-    assert "bereits verwendet" in submit(replay, "/auth/local/setup", code=otp(secret)).text
+    assert "bereits verwendet" in submit(replay, "/auth/local/setup", code=accepted_code).text
     monkeypatch.setenv("AUTH_MODE","m365")
     with pytest.raises(RuntimeError, match="AUTH_MODE"):
         command.upgrade(Config("alembic.ini"), "head")
