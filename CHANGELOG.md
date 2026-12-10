@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## 0.8.1
+
+- Der Homelab-Assistent zeigt die Browseradresse erst an, wenn die Anmeldeseite über HTTPS erreichbar ist. Bei einem Timeout nennt er den letzten Fehler. [Release-Notizen, Docker-Images und Upgrade](docs/release-0.8.1.md)
+
 ## 0.8.0
 
 - Direktstart mit Hörbeispiel, durchsuchbare Transkriptansicht mit Audio-Zeitmarken und Homelab-Startassistent mit vorgebauten Docker-Images. [Release-Notizen und Upgrade](docs/release-0.8.0.md)

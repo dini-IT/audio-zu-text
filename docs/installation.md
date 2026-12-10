@@ -4,7 +4,7 @@
 ## Voraussetzungen
 
 - Docker Engine mit Compose v2 oder Docker Desktop; Zugriff auf den Docker-Daemon.
-- Python 3 und OpenSSL; auf macOS wird eine vorhandene Homebrew-Version von OpenSSL bevorzugt.
+- Python 3, OpenSSL und curl für den Startassistenten. Auf macOS wird eine vorhandene Homebrew-Version von OpenSSL bevorzugt.
 - Mindestens 8 GB Docker-RAM als Ausgangspunkt und mehrere GB freier Speicher für Images und Modelle.
 - Für den optionalen Microsoft-Modus einen Entra-Mandanten mit Berechtigung zur App-Registrierung.
 - Internet für den Download der Images und Modelle sowie für die optionale Microsoft-Anmeldung. Audio wird mit noScribe auf dem Server verarbeitet.
