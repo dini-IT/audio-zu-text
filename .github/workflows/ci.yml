@@ -15,6 +15,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  quality:
+    name: Code quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check Python, shell and workflows
+        run: python3 scripts/check_quality.py
+
   integration:
     name: Integration tests
     runs-on: ubuntu-24.04
@@ -34,6 +46,17 @@ jobs:
         run: |
           docker compose -p audio2text-ci -f compose.test.yaml config --quiet
           docker compose -p audio2text-ci -f compose.test.yaml build tests
+      - uses: ./.github/actions/install-trivy
+      - name: Inventory the production web and MCP images
+        run: |
+          mkdir -p "$RUNNER_TEMP/inventories"
+          for target in web mcp; do
+            docker build --target "$target" --tag "audio2text-ci:$target" .
+            trivy image --image-src docker --pkg-types os --format cyclonedx \
+              --output "$RUNNER_TEMP/inventories/$target.os.cdx.json" "audio2text-ci:$target"
+          done
+          mkdir -p release-evidence
+          cp "$RUNNER_TEMP/inventories/"*.os.cdx.json release-evidence/
       - name: Run integration tests
         run: docker compose -p audio2text-ci -f compose.test.yaml up --abort-on-container-exit --exit-code-from tests
       - name: Record installed application dependencies
@@ -68,6 +91,12 @@ jobs:
           persist-credentials: false
       - name: Build and check native CPU runtime
         run: docker build --target worker --tag audio2text-worker-ci .
+      - uses: ./.github/actions/install-trivy
+      - name: Inventory the production worker image
+        run: |
+          mkdir -p release-evidence
+          trivy image --image-src docker --pkg-types os --format cyclonedx \
+            --output release-evidence/worker.os.cdx.json audio2text-worker-ci
       - name: Record installed worker dependencies
         run: |
           mkdir -p release-evidence
@@ -81,6 +110,36 @@ jobs:
         with:
           name: worker-dependencies
           path: release-evidence/
+          if-no-files-found: error
+
+  container-scan:
+    name: Container scan
+    needs: [integration, worker]
+    # Inventories are uploaded even when an independent Python audit fails.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-trivy
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '*-dependencies'
+          path: evidence
+          merge-multiple: true
+      - name: Check Debian packages including FFmpeg
+        run: sh scripts/ci/scan_containers.sh evidence
+      - name: Preserve container scan reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: container-scan
+          path: |
+            evidence/*.os.cdx.json
+            evidence/*.os.trivy.json
+            evidence/*.blockers.tsv
           if-no-files-found: error
 
   secrets:

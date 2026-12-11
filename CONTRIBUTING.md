@@ -41,7 +41,22 @@ Die Prüfung liest die mit Git erfassten Dateien. Neue Dateien zuerst mit `git a
 vormerken. Sie erkennt fehlende Kennzeichnungen und Drittanbieter-Hinweise,
 ersetzt aber keine Prüfung der Lizenzkompatibilität neuer Abhängigkeiten.
 
-Workflow-Syntax kann mit `actionlint` geprüft werden. Für Geheimnisse wird
+## Codequalität
+
+Im Git-Checkout mit Python 3 und Docker lokal denselben Check wie auf GitHub starten:
+
+```sh
+python3 scripts/check_quality.py
+```
+
+Ruff prüft alle Python-Dateien auf Syntaxfehler und undefinierte Namen. Für neue
+und seit v0.1.0 bearbeitete Dateien gelten zusätzlich Lint-, Import- und Formatregeln.
+So übernimmt jede Datei beim ersten Bearbeiten den gemeinsamen Stil. Ein flacher
+Klon benötigt dafür die Historie bis v0.1.0 (`git fetch --unshallow`).
+ShellCheck prüft die Shellskripte, actionlint die GitHub-Workflows samt Shellschritten.
+Die Versionen sind über Image-Digests fixiert. Der Befehl schreibt keine Dateien.
+
+Für Geheimnisse wird
 [Gitleaks](https://github.com/gitleaks/gitleaks) verwendet:
 
 ```sh

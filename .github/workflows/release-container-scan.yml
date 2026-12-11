@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Released container packages
+on:
+  schedule:
+    - cron: '37 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Scan latest stable release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-trivy
+      - name: Fetch inventories from the latest stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir evidence
+          tag=$(gh release view --json tagName --jq .tagName)
+          echo "Scanning release $tag"
+          if [[ "$tag" == "v0.1.0" ]]; then
+            # This release predates CycloneDX assets. Rebuild its tagged source.
+            gh api "repos/{owner}/{repo}/tarball/$tag" > "$RUNNER_TEMP/source.tar.gz"
+            mkdir "$RUNNER_TEMP/release-source"
+            tar -xzf "$RUNNER_TEMP/source.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/release-source"
+            for target in web mcp worker; do
+              docker build --target "$target" -t "release-ci:$target" "$RUNNER_TEMP/release-source"
+              trivy image --image-src docker --pkg-types os --format cyclonedx \
+                --output "evidence/$target.os.cdx.json" "release-ci:$target"
+            done
+            echo 'v0.1.0 inventories describe a fresh rebuild of its tagged source.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh release download "$tag" --pattern '*.os.cdx.json' --dir evidence
+          fi
+      - name: Check released Debian packages
+        run: sh scripts/ci/scan_containers.sh evidence
+      - name: Preserve inventories and findings
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: released-container-scan
+          path: evidence/
+          if-no-files-found: error
