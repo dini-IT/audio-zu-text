@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-FROM python:3.14.10-slim-trixie AS media-reader
+FROM python:3.15.0-slim-trixie AS media-reader
 COPY scripts/build_media_reader.sh /build_media_reader.sh
 RUN sh /build_media_reader.sh
 
-FROM python:3.14.10-slim-trixie AS source
+FROM python:3.15.0-slim-trixie AS source
 WORKDIR /source
 COPY . .
 RUN python scripts/build_source_archive.py --output /source.tar.gz
 
-FROM python:3.14.10-slim-trixie AS base
+FROM python:3.15.0-slim-trixie AS base
 LABEL org.opencontainers.image.source="https://github.com/dini-IT/audio-zu-text" \
     org.opencontainers.image.licenses="AGPL-3.0-only"
 COPY LICENSE LICENSING.md THIRD_PARTY_NOTICES.md /usr/share/doc/audio-zu-text/
