@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # noScribe's CPU runtime. Install with -c requirements-cpu.txt after CPU wheels.
 # torch 2.11 requires setuptools<82; see the scoped Linux build assessment.
-setuptools==81.0.0
+setuptools==84.2.1
 # Upgrade the filelock bundled by the PyTorch CPU package index.
 filelock==4.3.3
 AdvancedHTMLParser==9.0.2
