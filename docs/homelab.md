@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Audio-zu-Text im Homelab
 
-Quellarchiv und Docker-Archiv für die eigene Architektur aus dem [GitHub-Release](https://github.com/dini-IT/audio-zu-text/releases/tag/v0.8.1) herunterladen. Das Docker-Archiv mit `docker load -i audio-zu-text-v0.8.1-linux-amd64.tar` bzw. `docker load -i audio-zu-text-v0.8.1-linux-arm64.tar` importieren und das Quellarchiv auf dem Docker-Rechner entpacken. Du brauchst Docker mit Compose v2, Python 3, OpenSSL, curl, mindestens 8 GB RAM für Docker, mehrere GB freien Speicher und beim ersten Start Internetzugang. Der Worker transkribiert auf der CPU.
+Quellarchiv und Docker-Archiv für die eigene Architektur aus dem [GitHub-Release](https://github.com/dini-IT/audio-zu-text/releases/tag/v0.9.0) herunterladen. Das Docker-Archiv mit `docker load -i audio-zu-text-v0.9.0-linux-amd64.tar` bzw. `docker load -i audio-zu-text-v0.9.0-linux-arm64.tar` importieren und das Quellarchiv auf dem Docker-Rechner entpacken. Du brauchst Docker mit Compose v2, Python 3, OpenSSL, curl, mindestens 8 GB RAM für Docker, mehrere GB freien Speicher und beim ersten Start Internetzugang. Der Worker transkribiert auf der CPU.
 
 Im entpackten Verzeichnis ausführen:
 

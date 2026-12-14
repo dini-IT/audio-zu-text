@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
-## Noch nicht veröffentlicht
+## 0.9.0 – 14. Dezember 2026
 
 - Unter **Einstellungen → Darstellung** lässt sich pro Benutzerkonto **Hell**, **Dunkel** oder **System** auswählen. Standardmässig folgt die Weboberfläche dem Farbschema des Geräts.
-- Der Worker aktualisiert PyTorch, TorchAudio, beide Lightning-Pakete und setuptools. Vor der Sprechererkennung prüft er die mitgelieferten Modelle und beschränkt das Laden auf die benötigten Datentypen. Die CI prüft alle Pakete ohne die bisherigen Ausnahmen und transkribiert das Hörbeispiel auf AMD64 und ARM64.
+- Der Worker aktualisiert PyTorch, TorchAudio, beide Lightning-Pakete und setuptools. Vor der Sprechererkennung prüft er die mitgelieferten Modelle und beschränkt das Laden auf die benötigten Datentypen. Die CI prüft alle Pakete ohne die bisherigen Ausnahmen und transkribiert das Hörbeispiel auf AMD64 und ARM64. [Release-Notizen, Docker-Images und Upgrade](docs/release-0.9.0.md)
 
 ## 0.8.1
 
