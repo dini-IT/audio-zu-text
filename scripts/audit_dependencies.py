@@ -9,16 +9,6 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-# Scoped to the pinned inference stack, never a blanket suppression for new CVEs.
-# See docs/security-review.md. Re-evaluate before the next beta or this date.
-EXCEPTIONS_UNTIL = datetime.date(2027, 1, 31)
-EXCEPTIONS = {
-    ('torch', '2.11.0+cpu'): {'CVE-2025-3000'},
-    ('lightning', '2.5.5'): {'CVE-2026-31221', 'CVE-2026-58659'},
-    ('pytorch-lightning', '2.5.5'): {'CVE-2026-31221', 'CVE-2026-58659'},
-    ('setuptools', '81.0.0'): {'CVE-2026-59890', 'GHSA-xmj3-9gf7-h52w'},
-}
-
 
 def check(package):
     name, installed = package['name'], package['version']
@@ -35,20 +25,17 @@ def check(package):
         if advisory.get('withdrawn'):
             continue
         ids = {advisory['id'], *advisory.get('aliases', [])}
-        scoped = EXCEPTIONS.get((name.lower().replace('_', '-'), installed), set())
-        allowed = bool(ids & scoped) and datetime.date.today() <= EXCEPTIONS_UNTIL
         findings.append({'id': advisory['id'], 'aliases': sorted(ids),
-                         'fixed_in': advisory.get('fixed_in', []), 'documented_exception': allowed})
+                         'fixed_in': advisory.get('fixed_in', [])})
     return {'name': name, 'version': installed, 'findings': findings}
 
 
 def audit(inventory):
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
         packages = list(executor.map(check, inventory['python_packages']))
-    blockers = [p for p in packages if p.get('error') or any(not f['documented_exception'] for f in p.get('findings', []))]
+    blockers = [p for p in packages if p.get('error') or p.get('findings')]
     return {'checked_on': datetime.date.today().isoformat(), 'source': 'PyPI vulnerability metadata',
-            'exception_expiry': EXCEPTIONS_UNTIL.isoformat(), 'packages': packages,
-            'blocking_packages': len(blockers)}, bool(blockers)
+            'packages': packages, 'blocking_packages': len(blockers)}, bool(blockers)
 
 
 if __name__ == '__main__':

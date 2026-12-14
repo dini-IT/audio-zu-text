@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
+from packaging.version import Version
+
 
 for package in ("torch", "torchaudio", "torchcodec"):
     installed = version(package)
@@ -21,8 +23,11 @@ from faster_whisper.audio import decode_audio
 
 if torch.version.cuda is not None:
     raise SystemExit("The CPU worker must not depend on CUDA")
-if torch.__version__.split("+")[0] != torchaudio.__version__.split("+")[0]:
-    raise SystemExit("Torch and Torchaudio versions must match")
+# TorchAudio 2.11 uses the stable ABI for PyTorch >= 2.11.
+if Version(torch.__version__) < Version("2.13") or Version(torchaudio.__version__) < Version("2.11"):
+    raise SystemExit("Expected patched PyTorch >= 2.13 and TorchAudio >= 2.11")
+if version("lightning") != version("pytorch-lightning") or Version(version("lightning")) < Version("2.6.6"):
+    raise SystemExit("Both Lightning distributions must match and be >= 2.6.6")
 print("CPU worker runtime: native imports OK", flush=True)
 
 # Decode real WAV and MP3 bytes so an OS/FFmpeg change cannot pass on imports alone.
@@ -38,6 +43,9 @@ with TemporaryDirectory() as temporary:
             raise SystemExit(f'TorchCodec failed to decode the {extension} sample')
         if not torch.isfinite(decoded.data).all() or decoded.data.abs().max() < 0.01:
             raise SystemExit(f'TorchCodec returned invalid samples for {extension}')
+        resampled = torchaudio.functional.resample(decoded.data, 16000, 8000)
+        if resampled.shape != (1, 8000) or not torch.isfinite(resampled).all():
+            raise SystemExit("TorchAudio resampling failed")
         whisper_audio = decode_audio(str(audio), sampling_rate=16000)
         if whisper_audio.shape != (16000,) or abs(whisper_audio).max() < 0.01:
             raise SystemExit(f'faster-whisper failed to decode the {extension} sample')

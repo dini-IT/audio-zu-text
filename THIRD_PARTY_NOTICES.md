@@ -9,7 +9,7 @@ separat massgebend. Das Repository enthält keine Modellgewichte.
 
 | Komponente | Verwendung / Herkunft |
 |---|---|
-| [noScribe](https://github.com/kaixxx/noScribe) | Transkriptionsprozess; GNU GPL v3 oder später. Dockerfile fixiert den Quellstand; Quellcode und Lizenz liegen im Worker-Image unter `/opt/noscribe`. |
+| [noScribe](https://github.com/kaixxx/noScribe) | Transkriptionsprozess; GNU GPL v3 oder später. Dockerfile fixiert den Quellstand; Quellcode und Lizenz liegen im Worker-Image unter `/opt/noscribe`. Der Build passt den Aufruf zum Laden der Sprechermodelle mit [secure_speaker_models.py](scripts/secure_speaker_models.py) an. |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) / [CTranslate2](https://github.com/OpenNMT/CTranslate2) | Whisper-Inferenz; Abhängigkeiten der noScribe-Laufzeit. |
 | [Whisper](https://github.com/openai/whisper) | Basis der verwendeten Sprachmodelle. |
 | [large-v3-turbo-Konvertierung](https://huggingface.co/dropbox-dash/faster-whisper-large-v3-turbo) | Standardmodell; Modellkarte und Lizenz des Modell-Repositories beachten. |

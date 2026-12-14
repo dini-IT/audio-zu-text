@@ -8,14 +8,15 @@ Modellgewichte werden nicht als Release-Assets weiterverteilt. Ein Commit auf
 ## Prüfen
 
 1. Version in `VERSION`, [Changelog](../CHANGELOG.md) und Release-Notizen abstimmen.
-2. Alle drei GitHub-Prüfungen am exakten Kandidaten bestehen lassen:
-   `Integration tests`, `Worker CPU build` und `Secret scan`.
+2. Am exakten Kandidaten müssen `Integration tests`, `Worker CPU build` und
+   `Secret scan` erfolgreich sein. Der Branchschutz verlangt den Sammelcheck
+   `Worker CPU build`, der nur bei Erfolg auf AMD64 und ARM64 besteht.
 3. `python3 scripts/check_licenses.py` und `git diff --check` ausführen.
    Drittmaterial und Modellrevisionen in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)
    prüfen; ursprüngliche Lizenztexte und Namensnennungen erhalten.
 4. Die tatsächlich installierten Abhängigkeiten und ihre CI-Prüfberichte sichern.
-   [Sicherheitsausnahmen](security-review.md) sind paket-, versions- und
-   meldungsgebunden und zeitlich begrenzt. Neue Funde nicht pauschal ausblenden.
+   Die [Paketprüfung](security-review.md) muss auf beiden Architekturen ohne
+   offene Funde und ohne fehlende Metadaten abschliessen.
 5. Bei Änderungen der nativen Audio-Laufzeit echte Inferenz einschliesslich
    Sprechererkennung testen. Live-Prüfungen von Entra und Integrationen getrennt
    von automatisierten Tests dokumentieren; [Referenzbericht](installation-test.md).
