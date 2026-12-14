@@ -173,6 +173,19 @@ def create_app(settings=None):
             require_active_owner(db, current_user().id).first_visit = False
         return redirect(url_for("index"), code=303)
 
+    @app.route("/settings/appearance", methods=["GET", "POST"])
+    def appearance():
+        if request.method == "GET":
+            return render_template("appearance.html")
+        theme = request.form.get("theme")
+        if theme not in ("light", "dark", "system"):
+            abort(400, description="Bitte wähle Hell, Dunkel oder System.")
+        with sessions.begin() as db:
+            require_active_owner(db, current_user().id).theme = theme
+        if request.accept_mimetypes.best == "application/json":
+            return jsonify(theme=theme)
+        return redirect(url_for("appearance"), code=303)
+
     @app.get("/youtube")
     def youtube():
         with sessions() as db:

@@ -321,3 +321,46 @@ if (navigationToggle) {
     }
   });
 }
+
+const appearance = $("#appearance-form");
+if (appearance) {
+  const root = document.documentElement;
+  const status = $("#appearance-status");
+  let saved = root.dataset.theme;
+  let saving = false;
+
+  // Send only one update at a time so rapid keyboard changes cannot finish out of order.
+  async function saveAppearance() {
+    if (saving) return;
+    saving = true;
+    status.setAttribute("role", "status");
+    status.textContent = "Wird gespeichert …";
+    try {
+      while (saved !== appearance.elements.theme.value) {
+        const theme = appearance.elements.theme.value;
+        const response = await fetch(appearance.action, {
+          method: "POST",
+          body: new FormData(appearance),
+          headers: { Accept: "application/json" },
+          keepalive: true,
+        });
+        if (loginRequired(response)) return;
+        if (!response.ok || (await response.json()).theme !== theme) throw new Error();
+        saved = theme;
+      }
+      status.textContent = "Gespeichert";
+    } catch {
+      appearance.elements.theme.value = saved;
+      root.dataset.theme = saved;
+      status.setAttribute("role", "alert");
+      status.textContent = "Die Darstellung konnte nicht gespeichert werden. Bitte versuche es erneut.";
+    } finally {
+      saving = false;
+    }
+  }
+
+  appearance.addEventListener("change", () => {
+    root.dataset.theme = appearance.elements.theme.value;
+    saveAppearance();
+  });
+}

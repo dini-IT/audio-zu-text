@@ -26,7 +26,7 @@ from app.api_tokens import issue_token
 from app.file_imports import create_import
 from app.mcp_auth import READ, WRITE, TokenVerifier
 from app.mcp_server import create_mcp
-from app.models import EntraIdentity, ApiToken, Job, Transcript, User, utcnow
+from app.models import SCHEMA_REVISION, EntraIdentity, ApiToken, Job, Transcript, User, utcnow
 from app.services import JobService, ServiceError
 from conftest import CLIENT, OBJECT, TENANT
 
@@ -83,7 +83,7 @@ def test_health_requires_current_schema(app):
             assert requests.get(settings.base_url + '/healthz', timeout=5).status_code == 503
         finally:
             with sessions.begin() as db:
-                db.execute(text("UPDATE alembic_version SET version_num='009'"))
+                db.execute(text("UPDATE alembic_version SET version_num=:revision"), {"revision": SCHEMA_REVISION})
 
 
 def test_real_http_sdk_tools_schema_owner_and_transcript(app):

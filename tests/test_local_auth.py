@@ -149,6 +149,8 @@ def test_local_owners_and_password_reset(local_site, audio_bytes):
     listing = admin.get("/admin/users").text
     assert 'Anna' in listing and 'Bea' in listing and 'privat.wav' not in listing
     assert admin.post("/admin/legacy/claim").status_code == 404
+    assert submit(owner, "/settings/appearance", theme="dark").status_code == 303
+    assert 'data-theme="dark"' in owner.get("/settings/appearance").text
     token_page = submit(owner, "/settings/api", name="Private", days="1")
     raw = re.search(r'<pre class="api-secret">([^<]+)</pre>', token_page.text).group(1)
     headers = {"Authorization":"Bearer "+raw}

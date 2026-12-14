@@ -7,7 +7,7 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
-SCHEMA_REVISION = "009"
+SCHEMA_REVISION = "010"
 
 
 def utcnow():
@@ -21,6 +21,7 @@ class Base(DeclarativeBase):
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (CheckConstraint("role IN ('user', 'admin')", name="user_role"),
+                     CheckConstraint("theme IN ('light', 'dark', 'system')", name="user_theme"),
                      CheckConstraint("retention_days IS NULL OR retention_days BETWEEN 1 AND 3650", name="user_retention_days"))
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     entra: Mapped["EntraIdentity | None"] = relationship(lazy="selectin")
@@ -28,6 +29,7 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(255))
     username: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(16), default="user")
+    theme: Mapped[str] = mapped_column(String(6), default="system", server_default="system")
     first_visit: Mapped[bool] = mapped_column(default=True, server_default="true")
     active: Mapped[bool] = mapped_column(default=True)
     retention_days: Mapped[int | None]

@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The browser resolves System before first paint and tracks OS changes live. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f5f6f8, #111318);
+  --sidebar: light-dark(#fff, #191c23);
+  --paper: light-dark(#fff, #1e222b);
+  --subtle: light-dark(#f9fafc, #191d25);
+  --hover: light-dark(#f5f7fb, #262c37);
+  --line: light-dark(#dfe3eb, #323844);
+  --control-line: light-dark(#8a93a3, #697589);
+  --ink: light-dark(#1f2937, #e7eaf0);
+  --muted: light-dark(#606a7c, #a1a9ba);
+  --navy: light-dark(var(--primary-light, #1f2937), var(--primary-dark, #e7eaf0));
+  --brand: light-dark(var(--accent-light, #2563eb), var(--accent-dark, #60a5fa));
+  --brand-soft: color-mix(in srgb, var(--brand) 6%, var(--paper));
+  --on-solid: light-dark(white, #111318);
+  --success: light-dark(#37634f, #8ce1b4);
+  --success-bg: light-dark(#edf4f0, #163a30);
+  --info: light-dark(#3b5f8d, #9ccaff);
+  --info-bg: light-dark(#edf1f8, #1a3552);
+  --warning: light-dark(#805916, #f6cd83);
+  --warning-bg: light-dark(#f7f2e6, #43331d);
+  --error: light-dark(#9d3535, #ffaaa8);
+  --error-bg: light-dark(#fbeeed, #45252a);
+  --error-line: light-dark(#d08b85, #b66868);
+  --match: light-dark(#ffedab, #624b18);
+  --match-active: light-dark(#ffc252, #ffcb61);
+  --match-ink: light-dark(#291e08, #fff0bd);
+  --backdrop: light-dark(#14203380, #030509b8);
+  background: var(--bg);
+  color: var(--ink);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* Keep dark or transparent operator logos legible on dark surfaces. */
+.brand img, .docs-brand img {
+  border-radius: 6px;
+  background: light-dark(transparent, white);
+}

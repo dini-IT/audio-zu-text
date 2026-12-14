@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 
 from app import create_app
-from app.branding import Branding
+from app.branding import Branding, linear, readable_color
 
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=')
 
@@ -27,6 +27,20 @@ def test_neutral_branding_is_public_without_a_logo(app, client):
     assert css.status_code == 200 and css.mimetype == 'text/css'
     assert '#1f2937' in css.text and '#2563eb' in css.text
     assert "'unsafe-inline'" not in css.headers['Content-Security-Policy']
+
+
+@pytest.mark.parametrize("color", ["#ffffff", "#000000", "#ffcc00", "#243047", "#315e9b"])
+def test_brand_colors_remain_readable_on_both_surfaces(color):
+    def luminance(value):
+        channels = bytes.fromhex(value[1:])
+        return sum(weight * linear(channel / 255)
+                   for weight, channel in zip((0.2126, 0.7152, 0.0722), channels))
+
+    light = readable_color(color, dark=False)
+    dark = readable_color(color, dark=True)
+    assert (luminance("#f5f6f8") + 0.05) / (luminance(light) + 0.05) >= 4.5
+    assert (luminance(dark) + 0.05) / (luminance("#1e222b") + 0.05) >= 4.5
+    assert color in (light, dark)
 
 
 def test_operator_branding_applies_to_login_docs_and_spec(app, tmp_path):

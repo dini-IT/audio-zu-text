@@ -4,7 +4,7 @@
 Selbst gehostete Transkription mit **noScribe**, Webanmeldung über Microsoft Entra oder lokale Konten,
 Weboberfläche, REST-API und MCP. Audiodateien werden auf dem eigenen Server verarbeitet.
 
-Der Einstieg für v0.8.1 umfasst lokale Konten, einen Homelab-Startassistenten und ein mitgeliefertes Hörbeispiel. [Auf dem eigenen Rechner oder im Heimnetz starten](docs/homelab.md)
+Der Einstieg für v0.9.0 umfasst lokale Konten, einen Homelab-Startassistenten und ein mitgeliefertes Hörbeispiel. [Auf dem eigenen Rechner oder im Heimnetz starten](docs/homelab.md)
 
 ## Funktionen
 
@@ -105,7 +105,7 @@ Zertifikatsvertrauen sowie Entra-Callbacks ebenfalls anpassen.
 | `APP_DOMAIN` | `audio.test` | DNS-Name ohne Protokoll oder Pfad; bestimmt Host-Prüfung, HTTPS-Adresse und Callbacks |
 | `PORT` | `443` | HTTPS-Port; ein anderer Port gehört auch in die Entra-Callbacks |
 | `IMAGE_PREFIX` | `ghcr.io/dini-it/audio-zu-text` | Registry und Repository-Präfix der drei Anwendungsimages |
-| `IMAGE_TAG` | `0.8.1` | Versionskennung der vorgebauten Images |
+| `IMAGE_TAG` | `0.9.0` | Versionskennung der vorgebauten Images |
 | `HTTP_PORT` | `80` | Port für die Weiterleitung von HTTP zu HTTPS |
 | `BIND_ADDRESS` | `127.0.0.1` | Veröffentlichte Host-Schnittstelle; für einen Server dessen passende IP setzen |
 | `CADDY_CONFIG` | `./caddy/Caddyfile` | Lokales TLS; `./caddy/Caddyfile.public` für direkt erreichbares ACME-HTTPS auf TCP 443 |
@@ -186,6 +186,16 @@ Gespeicherte Einstellungen haben Vorrang vor den drei `M365_*`-Umgebungswerten.
 ein verlorener oder ersetzter Schlüssel macht bestehende Geheimnisse unlesbar.
 Entra-Rollen und MFA werden im eigenen Mandanten verwaltet.
 
+### Persönliche Darstellung
+
+Unter **Einstellungen → Darstellung** stehen **Hell**, **Dunkel** und **System**
+zur Wahl. Die Weboberfläche übernimmt die Auswahl sofort und speichert sie im
+Benutzerkonto. Das gilt für lokale Konten und Microsoft Entra.
+
+**System** ist die Voreinstellung. Der Modus folgt auf jedem Gerät dem dort
+gewählten Farbschema und reagiert auch bei geöffneter Seite auf einen Wechsel.
+Vor der Anmeldung gilt immer **System**.
+
 ### Branding
 
 Ohne eigene Vorgaben erscheint **Audio-zu-Text**, ohne Firmenlogo und mit neutralem
@@ -217,7 +227,8 @@ Das eigene Logo als `branding/logo.png` bereitstellen und dann
 quadratische Bilder passen am besten in den vorgesehenen Platz. Die Datei muss
 für den Containerbenutzer (UID 1000) lesbar sein. SVG, externe Bildadressen und
 Pfade ausserhalb des Branding-Verzeichnisses werden abgewiesen. Farben als
-`'#RRGGBB'` mit Anführungszeichen angeben; ausreichenden Kontrast wählen.
+`'#RRGGBB'` mit Anführungszeichen angeben. Für lesbare Kontraste passt die
+Weboberfläche die Helligkeit der Markenfarben je nach Farbschema an.
 
 Das Logo wird beim Start geladen. Nach Ersetzen allein der Datei genügt
 `docker compose restart web`; nach Änderung der `.env` ist `up -d` nötig.
