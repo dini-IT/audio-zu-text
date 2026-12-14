@@ -300,7 +300,15 @@ und der noScribe-Prozess werden kontrolliert ersetzt; es sind keine Entra-Zugang
 Audiodateien von Benutzern oder Modell-Downloads erforderlich. Ein Test mit echter
 Transkription ist separat in [CONTRIBUTING.md](CONTRIBUTING.md) beschrieben.
 GitHub Actions führt dieselben Integrationstests und einen Gitleaks-Scan aus.
-Der Worker wird zusätzlich mit seinen echten nativen CPU-Bibliotheken gebaut.
+Auf AMD64 und ARM64 baut die CI zusätzlich den Worker, prüft die installierten
+Pakete und transkribiert das mitgelieferte Hörbeispiel sowie einen synthetischen
+Dialog mit automatischer Sprechererkennung. Dafür lädt der Container das Modell
+`small` in der festgelegten Version herunter.
+
+```sh
+docker build --target worker -t audio-zu-text-worker-test .
+docker run --rm audio-zu-text-worker-test python -m scripts.check_transcription
+```
 
 ## Lizenz und Herkunft
 

@@ -4,6 +4,7 @@
 ## Noch nicht veröffentlicht
 
 - Unter **Einstellungen → Darstellung** lässt sich pro Benutzerkonto **Hell**, **Dunkel** oder **System** auswählen. Standardmässig folgt die Weboberfläche dem Farbschema des Geräts.
+- Der Worker aktualisiert PyTorch, TorchAudio, beide Lightning-Pakete und setuptools. Vor der Sprechererkennung prüft er die mitgelieferten Modelle und beschränkt das Laden auf die benötigten Datentypen. Die CI prüft alle Pakete ohne die bisherigen Ausnahmen und transkribiert das Hörbeispiel auf AMD64 und ARM64.
 
 ## 0.8.1
 

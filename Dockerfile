@@ -65,9 +65,13 @@ COPY requirements-worker.txt .
 RUN pip install -c requirements-cpu.txt -r requirements-worker.txt && pip check
 COPY scripts/check_worker_runtime.py ./scripts/check_worker_runtime.py
 RUN python scripts/check_worker_runtime.py
+COPY scripts/secure_speaker_models.py /opt/noscribe/noScribe/secure_speaker_models.py
+RUN python /opt/noscribe/noScribe/secure_speaker_models.py
+ENV TORCH_FORCE_WEIGHTS_ONLY_LOAD=1
 RUN mkdir -p /models /data && python -m noScribe --help \
     && chown -R app:app /models /data
 COPY --from=source /source.tar.gz /usr/share/doc/audio-zu-text/source.tar.gz
 COPY app ./app
+COPY scripts/check_transcription.py ./scripts/
 USER app
 CMD ["python", "-m", "app.worker"]

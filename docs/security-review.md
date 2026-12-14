@@ -1,5 +1,46 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-# Sicherheitsprüfung der Beta-Releases
+# Sicherheitsprüfung
+
+## Inferenz-Worker vom 14. Dezember 2026
+
+Der Worker verwendet PyTorch 2.15.0+cpu, TorchAudio 2.11.1+cpu, TorchCodec
+0.13.0+cpu, lightning und pytorch-lightning 2.6.6 sowie setuptools 84.2.1.
+[TorchAudio 2.11](https://github.com/pytorch/audio) unterstützt neuere PyTorch-Versionen.
+Der Build prüft CPU-Betrieb, Resampling und WAV-/MP3-Decodierung.
+
+Die bisherigen fünf Ausnahmen sind entfernt. Die CI prüft die installierten
+Python-Pakete gegen PyPI und blockiert bei aktiven Meldungen oder fehlenden
+Metadaten. Das deckt weder Systempakete noch alle möglichen Schwachstellen ab.
+
+- [CVE-2026-58659](https://github.com/advisories/GHSA-qqmf-gpg7-g8gw) ist ab
+  Lightning 2.6.6 behoben. Bei [CVE-2026-31221](https://github.com/advisories/GHSA-75m9-98v2-hjpm)
+  liegt 2.6.6 ausserhalb des gemeldeten Bereichs. GitHub nennt keine explizite Fix-Version.
+- PyTorch und setuptools liegen ausserhalb der betroffenen Bereiche von
+  [CVE-2025-3000](https://github.com/advisories/GHSA-rrmf-rvhw-rf47),
+  [CVE-2026-59890](https://github.com/advisories/GHSA-h35f-9h28-mq5c) und
+  [GHSA-xmj3-9gf7-h52w](https://github.com/advisories/GHSA-xmj3-9gf7-h52w).
+
+### Vertrauen in die Sprechermodelle
+
+Der [Adapter](../scripts/secure_speaker_models.py) prüft beim Bau des Images und
+vor jedem Laden die SHA-256-Werte von Konfiguration, Segmentierung, Embedding und
+beiden PLDA-Dateien. Die Dateien liegen unter `/opt/noscribe/pyannote` ausserhalb
+des beschreibbaren Whisper-Caches. Bei Abweichungen bricht der Vorgang ab.
+Bei einem noScribe-Update müssen die Aufrufstelle und die Modellquellen erneut
+geprüft werden, bevor die festgelegten Prüfsummen angepasst werden.
+
+Der Worker erzwingt `TORCH_FORCE_WEIGHTS_ONLY_LOAD=1`. Nur beim Laden dieser
+geprüften Modelle erlaubt [PyTorch](https://docs.pytorch.org/docs/stable/notes/serialization)
+zusätzlich die pyannote-Typen `Problem`, `Resolution` und `Specifications`.
+Die Prüfung setzt ein vertrauenswürdiges Worker-Image voraus. Sie erlaubt keine
+beliebigen fremden Checkpoints.
+
+Die CI testet die automatische Sprechererkennung auf AMD64 und ARM64 mit dem
+deutschen Hörbeispiel und einem englischen Dialog aus zwei synthetischen Stimmen.
+Der Test verlangt den erfolgreichen Abschluss von noScribe, erkannte Wörter und
+jeweils die erwartete Anzahl verschiedener Sprecherkürzel.
+
+## Historische Prüfung der Beta-Releases
 
 Geprüft am 4. Dezember 2026. Dies ist eine dokumentierte Release-Prüfung, kein
 Penetrationstest und keine Zusage vollständiger Schwachstellenfreiheit.
@@ -31,46 +72,9 @@ Behebung der gemeldeten Schwachstellen. Die Ausnahmeliste und ihr Ablaufdatum
 werden nicht erweitert. Frische CI-Auditberichte gehören zum Validierungsarchiv
 von Beta 2; neue oder nicht zugeordnete Meldungen blockieren die Veröffentlichung.
 
-## Befristete Ausnahmen im Inferenz-Worker
-
-Die getestete native Laufzeit bleibt auf torch 2.11.0+cpu, torchaudio 2.11.0+cpu,
-torchcodec 0.13.0+cpu und Lightning/pytorch-lightning 2.5.5. Ein Wechsel dieses
-Verbunds benötigt einen erneuten Test mit echten Aufnahmen und Sprechererkennung.
-Die folgenden bekannten Meldungen werden nicht als behoben bezeichnet:
-
-| Meldung | Voraussetzung und Bewertung für diese Anwendung |
-|---|---|
-| [CVE-2025-3000](https://github.com/advisories/GHSA-rrmf-rvhw-rf47) | Betrifft `torch.jit.script` mit problematischem Python-Code. Die Anwendung bietet keinen Upload oder Aufruf von Python-Code an; Benutzer liefern Audiodateien. |
-| [CVE-2026-31221](https://github.com/advisories/GHSA-75m9-98v2-hjpm) | Unsichere Deserialisierung eines manipulierten Lightning-Checkpoints. Benutzer können keine Checkpoints übergeben; die Sprecher-Modelle kommen ausschliesslich aus dem fixierten noScribe-Quellstand. |
-| [CVE-2026-58659](https://github.com/advisories/GHSA-qqmf-gpg7-g8gw) | Codeausführung durch präparierte Checkpoint-Hyperparameter. Gleiche Begrenzung auf vertrauenswürdige Modelle; der Fix ab Lightning 2.6.6 ist noch nicht mit der gebündelten Modell-Laderoutine validiert. |
-
-Diese Bewertung ist eine Ableitung aus dem beschriebenen Angriffsweg und den
-Schnittstellen der Anwendung. Sie gilt nicht, wenn Betreiber fremde Checkpoints,
-Modell-Repositories oder geänderten Python-Code einbinden. Der Worker läuft als
-unprivilegierter Benutzer ohne veröffentlichte Ports. Die Vertrauenswürdigkeit
-der Softwarelieferkette bleibt eine Voraussetzung.
-
-Die Ausnahmen sind in `scripts/audit_dependencies.py` auf genau diese Pakete,
-Versionen und CVEs begrenzt und laufen am **31. Januar 2027** aus. Sie sind vor der
-nächsten Beta erneut zu bewerten. Neue Meldungen sind davon nicht ausgenommen.
-
-## Zwei nicht anwendbare Build-Meldungen unter Linux
-
-PyTorch 2.11 verlangt `setuptools<82`. Version 81.0.0 behebt die zuvor ebenfalls
-gefundene Pfadmanipulation CVE-2025-47273. Zwei neuere Meldungen bleiben für dieses
-Paket sichtbar und werden für genau diese Version befristet eingeordnet:
-
-- [CVE-2026-59890](https://github.com/advisories/GHSA-h35f-9h28-mq5c) betrifft
-  Unicode-Normalisierung beim Erzeugen einer setuptools-Quelldistribution auf
-  macOS APFS/HFS+. Die Container entstehen unter Linux; das Quellcodeangebot
-  verwendet einen eigenen Archiv-Ersteller ohne setuptools oder MANIFEST.in.
-- [GHSA-xmj3-9gf7-h52w](https://github.com/advisories/GHSA-xmj3-9gf7-h52w) betrifft
-  Windows-Pfade bei der alten Wheel-Installation als Egg. Der unterstützte
-  Linux-Container verwendet diesen Windows-Installationsweg nicht.
-
-Diese Einordnung ist ebenfalls bis 31. Januar 2027 begrenzt. Sie gilt nur für
-den dokumentierten Linux-Containerbetrieb, nicht für native Windows-/macOS-Builds.
-Ein späteres Update der nativen Audio-Laufzeit soll auch diese Paketgrenze entfernen.
+Die damaligen Ausnahmen betrafen die fünf oben aufgeführten Meldungen.
+Sie galten für die Linux-Container mit PyTorch 2.11.0+cpu, Lightning 2.5.5 und
+setuptools 81.0.0 und waren bis 31. Januar 2027 befristet.
 
 ## Daten, Historie und Veröffentlichung
 
