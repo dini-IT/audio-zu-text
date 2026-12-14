@@ -1,34 +1,29 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 import importlib.util
-import datetime
 import io
 import json
 from pathlib import Path
+
+import pytest
 
 spec = importlib.util.spec_from_file_location('dependency_audit', Path(__file__).parents[1] / 'scripts/audit_dependencies.py')
 checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)
 
 
-def test_dependency_exceptions_do_not_hide_other_versions_or_new_advisories(monkeypatch):
-    class ReviewDate(datetime.date):
-        @classmethod
-        def today(cls):
-            return cls(2026, 12, 4)
-    monkeypatch.setattr(checker.datetime, 'date', ReviewDate)
-    advisory = {'id': 'GHSA-75m9-98v2-hjpm', 'aliases': ['CVE-2026-31221']}
-    monkeypatch.setattr(checker.urllib.request, 'urlopen', lambda *a, **k: io.BytesIO(json.dumps({'vulnerabilities': [advisory]}).encode()))
-    pinned = checker.check({'name': 'pytorch-lightning', 'version': '2.5.5'})
-    assert pinned['findings'][0]['documented_exception']
-    other = checker.check({'name': 'pytorch-lightning', 'version': '2.5.6'})
-    assert not other['findings'][0]['documented_exception']
-    advisory.update(id='NEW-ADVISORY', aliases=[])
-    new = checker.check({'name': 'pytorch-lightning', 'version': '2.5.5'})
-    assert not new['findings'][0]['documented_exception']
-    advisory.update(id='GHSA-75m9-98v2-hjpm', aliases=['CVE-2026-31221'])
-    monkeypatch.setattr(checker, 'EXCEPTIONS_UNTIL', datetime.date(2026, 12, 3))
-    expired = checker.check({'name': 'pytorch-lightning', 'version': '2.5.5'})
-    assert not expired['findings'][0]['documented_exception']
+@pytest.mark.parametrize("name,version,advisory", [
+    ("torch", "2.11.0+cpu", "CVE-2025-3000"),
+    ("lightning", "2.5.5", "CVE-2026-58659"),
+    ("pytorch-lightning", "2.5.5", "CVE-2026-31221"),
+    ("setuptools", "81.0.0", "CVE-2026-59890"),
+    ("setuptools", "81.0.0", "GHSA-xmj3-9gf7-h52w"),
+])
+def test_former_exceptions_block_the_audit(monkeypatch, name, version, advisory):
+    payload = json.dumps({"vulnerabilities": [{"id": advisory}]}).encode()
+    monkeypatch.setattr(checker.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(payload))
+    report, failed = checker.audit({"python_packages": [{"name": name, "version": version}]})
+    assert failed and report["blocking_packages"] == 1
+    assert report["packages"][0]["findings"][0]["id"] == advisory
 
 
 def test_dependency_audit_fails_closed_on_unavailable_metadata(monkeypatch):

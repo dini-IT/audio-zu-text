@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## Noch nicht veröffentlicht
+
+- Der Worker aktualisiert PyTorch, TorchAudio, beide Lightning-Pakete und setuptools. Vor der Sprechererkennung prüft er die mitgelieferten Modelle und beschränkt das Laden auf die benötigten Datentypen. Die CI prüft alle Pakete ohne die bisherigen Ausnahmen und transkribiert das Hörbeispiel auf AMD64 und ARM64.
+
 ## 0.8.1
 
 - Der Homelab-Assistent zeigt die Browseradresse erst an, wenn die Anmeldeseite über HTTPS erreichbar ist. Bei einem Timeout nennt er den letzten Fehler. [Release-Notizen, Docker-Images und Upgrade](docs/release-0.8.1.md)

@@ -14,8 +14,8 @@ Bis zur Abstimmung keine Details in einem öffentlichen Issue veröffentlichen.
 Sicherheitskorrekturen werden auf `main` vorbereitet. Für ältere Commits gibt es
 keine getrennten Wartungszweige. Betreiber sollten einen getesteten Stand verwenden
 und Aktualisierungen von Anwendung, Images, Bibliotheken und Modellen verfolgen.
-Die erste Beta hat keine langfristige Wartungszusage. Die geprüften Abhängigkeiten
-und befristeten Ausnahmen stehen in [docs/security-review.md](docs/security-review.md).
+Die erste Beta hat keine langfristige Wartungszusage. Die [Sicherheitsbewertung](docs/security-review.md)
+beschreibt den Paketabgleich und die Prüfung der Sprechermodelle.
 
 ## Betriebsgrenzen
 
