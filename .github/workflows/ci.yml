@@ -92,6 +92,19 @@ jobs:
           path: release-evidence/
           if-no-files-found: error
 
+  # Keep the required branch protection check stable across matrix changes.
+  worker-result:
+    name: Worker CPU build
+    needs: worker
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require successful builds and transcription tests on both architectures
+        env:
+          WORKER_RESULT: ${{ needs.worker.result }}
+        run: test "$WORKER_RESULT" = success
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-24.04

@@ -8,8 +8,9 @@ Modellgewichte werden nicht als Release-Assets weiterverteilt. Ein Commit auf
 ## Prüfen
 
 1. Version in `VERSION`, [Changelog](../CHANGELOG.md) und Release-Notizen abstimmen.
-2. Am exakten Kandidaten müssen `Integration tests`, `Worker CPU build (amd64)`,
-   `Worker CPU build (arm64)` und `Secret scan` erfolgreich sein.
+2. Am exakten Kandidaten müssen `Integration tests`, `Worker CPU build` und
+   `Secret scan` erfolgreich sein. Der Branchschutz verlangt den Sammelcheck
+   `Worker CPU build`, der nur bei Erfolg auf AMD64 und ARM64 besteht.
 3. `python3 scripts/check_licenses.py` und `git diff --check` ausführen.
    Drittmaterial und Modellrevisionen in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)
    prüfen; ursprüngliche Lizenztexte und Namensnennungen erhalten.
