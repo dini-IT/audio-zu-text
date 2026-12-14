@@ -186,6 +186,16 @@ Gespeicherte Einstellungen haben Vorrang vor den drei `M365_*`-Umgebungswerten.
 ein verlorener oder ersetzter Schlüssel macht bestehende Geheimnisse unlesbar.
 Entra-Rollen und MFA werden im eigenen Mandanten verwaltet.
 
+### Persönliche Darstellung
+
+Unter **Einstellungen → Darstellung** stehen **Hell**, **Dunkel** und **System**
+zur Wahl. Die Weboberfläche übernimmt die Auswahl sofort und speichert sie im
+Benutzerkonto. Das gilt für lokale Konten und Microsoft Entra.
+
+**System** ist die Voreinstellung. Der Modus folgt auf jedem Gerät dem dort
+gewählten Farbschema und reagiert auch bei geöffneter Seite auf einen Wechsel.
+Vor der Anmeldung gilt immer **System**.
+
 ### Branding
 
 Ohne eigene Vorgaben erscheint **Audio-zu-Text**, ohne Firmenlogo und mit neutralem
@@ -217,7 +227,8 @@ Das eigene Logo als `branding/logo.png` bereitstellen und dann
 quadratische Bilder passen am besten in den vorgesehenen Platz. Die Datei muss
 für den Containerbenutzer (UID 1000) lesbar sein. SVG, externe Bildadressen und
 Pfade ausserhalb des Branding-Verzeichnisses werden abgewiesen. Farben als
-`'#RRGGBB'` mit Anführungszeichen angeben; ausreichenden Kontrast wählen.
+`'#RRGGBB'` mit Anführungszeichen angeben. Für lesbare Kontraste passt die
+Weboberfläche die Helligkeit der Markenfarben je nach Farbschema an.
 
 Das Logo wird beim Start geladen. Nach Ersetzen allein der Datei genügt
 `docker compose restart web`; nach Änderung der `.env` ist `up -d` nötig.

@@ -7,6 +7,7 @@ from alembic.config import Config
 from sqlalchemy import create_engine, text
 
 from app.config import Settings
+from app.models import SCHEMA_REVISION
 from conftest import CLIENT, OBJECT, TENANT
 
 
@@ -52,7 +53,8 @@ def test_upgrade_preserves_transcripts_maps_cloud_accounts_and_quarantines_local
             assert jobs[second_id]['owner_id'] == connections[connection_ids[2]]['owner_id']
             assert db.scalar(text("SELECT count(*) FROM transcripts WHERE text_content='Preserved text'")) == 3
             assert db.scalar(text('SELECT count(*) FROM browser_sessions')) == 0
-            assert db.scalar(text('SELECT version_num FROM alembic_version')) == '009'
+            assert db.scalar(text('SELECT version_num FROM alembic_version')) == SCHEMA_REVISION
+            assert all(user['theme'] == 'system' for user in users)
             assert all(not user['first_visit'] for user in users)
             assert all(user['retention_days'] is None for user in users)
             assert db.scalar(text('SELECT count(*) FROM retention_settings WHERE id=1 AND days IS NULL')) == 1

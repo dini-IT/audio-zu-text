@@ -1,17 +1,17 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
 {% from "_icons.html" import icon %}
 <!doctype html>
-<html lang="de">
+<html lang="de" data-theme="{{ current_user.theme if current_user else 'system' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <meta name="theme-color" content="{{ branding.primary_color }}">
   <title>{% block title %}Aufnahmen{% endblock %} · {{ branding.name }}</title>
   {% if branding.logo %}<link rel="icon" href="{{ url_for('branding.logo') }}">{% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261210-first-visit') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261214-appearance') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css', v='1') }}">
   <link rel="stylesheet" href="{{ url_for('branding.theme') }}">
-  <script src="{{ url_for('static', filename='app.js', v='20261210-first-visit') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v='20261214-appearance') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -25,7 +25,7 @@
     <nav id="primary-nav" aria-label="Hauptnavigation">
       {% if current_user %}
       {% set recordings_active = request.endpoint in ('index', 'youtube', 'detail') %}
-      {% set settings_active = request.endpoint == 'm365.settings_page' or request.blueprint in ('api_keys', 'mcp_settings', 'retention_settings', 'local_auth') %}
+      {% set settings_active = request.endpoint in ('appearance', 'm365.settings_page') or request.blueprint in ('api_keys', 'mcp_settings', 'retention_settings', 'local_auth') %}
       <div class="nav-primary">
         <a class="button primary nav-create" href="{{ url_for('index') }}#upload">{{ icon('plus') }} Neue Transkription</a>
         <a class="nav-item {{ 'active' if recordings_active else '' }}" {% if recordings_active %}aria-current="{{ 'page' if request.endpoint == 'index' else 'location' }}"{% endif %} href="{{ url_for('index') }}">{{ icon('list') }} Meine Aufnahmen</a>
@@ -34,6 +34,7 @@
         <details class="nav-settings" {% if settings_active %}open{% endif %}>
           <summary class="nav-item">{{ icon('settings') }} Einstellungen</summary>
           <div class="nav-subitems">
+            <a class="nav-item {{ 'active' if request.endpoint == 'appearance' else '' }}" {% if request.endpoint == 'appearance' %}aria-current="page"{% endif %} href="{{ url_for('appearance') }}">Darstellung</a>
             <a class="nav-item {{ 'active' if request.blueprint == 'retention_settings' else '' }}" {% if request.blueprint == 'retention_settings' %}aria-current="page"{% endif %} href="{{ url_for('retention_settings.index') }}">Aufbewahrung</a>
             {% if local_mode %}
             <a class="nav-item" href="{{ url_for('local_auth.security') }}">Kontosicherheit</a>

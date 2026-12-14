@@ -66,9 +66,31 @@ def logo():
     return Response(value[0], mimetype=value[1])
 
 
+def readable_color(value, *, dark):
+    """Keep the operator hue, adjusting lightness for text on tinted surfaces."""
+    rgb = bytes.fromhex(value[1:])
+    end = 255 if dark else 0
+    for step in range(21):
+        candidate = bytes(round(channel + (end - channel) * step / 20) for channel in rgb)
+        luminance = sum(weight * linear(channel / 255)
+                        for weight, channel in zip((0.2126, 0.7152, 0.0722), candidate))
+        if (dark and luminance >= 0.36) or (not dark and luminance <= 0.155):
+            return "#" + candidate.hex()
+
+
+def linear(channel):
+    return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+
 @bp.get('/theme.css')
 def theme():
     brand = current_app.extensions['settings'].branding
-    return Response(':root { --navy: ' + brand.primary_color + '; --brand: ' + brand.accent_color
-                    + '; --brand-soft: color-mix(in srgb, ' + brand.accent_color + ' 8%, white); }',
-                    mimetype='text/css')
+    colors = []
+    for name, value, default, dark in (
+        ("primary", brand.primary_color, Branding.primary_color, "#e7eaf0"),
+        ("accent", brand.accent_color, Branding.accent_color, "#60a5fa"),
+    ):
+        colors.append(f"--{name}-light: {readable_color(value, dark=False)};")
+        dark_value = dark if value.lower() == default else readable_color(value, dark=True)
+        colors.append(f"--{name}-dark: {dark_value};")
+    return Response(":root { " + " ".join(colors) + " }", mimetype="text/css")

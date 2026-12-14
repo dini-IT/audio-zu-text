@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Änderungsprotokoll
 
+## Noch nicht veröffentlicht
+
+- Unter **Einstellungen → Darstellung** lässt sich pro Benutzerkonto **Hell**, **Dunkel** oder **System** auswählen. Standardmässig folgt die Weboberfläche dem Farbschema des Geräts.
+
 ## 0.8.1
 
 - Der Homelab-Assistent zeigt die Browseradresse erst an, wenn die Anmeldeseite über HTTPS erreichbar ist. Bei einem Timeout nennt er den letzten Fehler. [Release-Notizen, Docker-Images und Upgrade](docs/release-0.8.1.md)

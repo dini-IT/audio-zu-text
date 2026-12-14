@@ -1,0 +1,42 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Darstellung{% endblock %}
+{% block content %}
+<div class="page-content">
+  <section class="page-heading">
+    <h1 id="appearance-title">Darstellung</h1>
+    <p class="lead">Wähle das Farbschema für dein Konto. «System» folgt der Einstellung deines Geräts.</p>
+  </section>
+  <form id="appearance-form" method="post" action="{{ url_for('appearance') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="theme-options" role="radiogroup" aria-labelledby="appearance-title">
+      {% for mode, label, symbol in [('light', 'Hell', 'sun'), ('dark', 'Dunkel', 'moon'), ('system', 'System', 'monitor')] %}
+      <label class="theme-choice">
+        <span class="theme-preview" aria-hidden="true">
+          {% for scheme in (['light', 'dark'] if mode == 'system' else [mode]) %}
+          <span class="preview-ui preview-{{ scheme }}">
+            <span class="preview-sidebar"><i></i><i></i><i></i></span>
+            <span class="preview-content">
+              <span class="preview-title"></span>
+              <span class="preview-player">
+                <span class="preview-play"></span>
+                <span class="preview-wave"></span>
+              </span>
+              <span class="preview-lines"><i></i><i></i><i></i></span>
+            </span>
+          </span>
+          {% endfor %}
+        </span>
+        <span class="theme-caption">
+          {{ icon(symbol) }} {{ label }}
+          <input type="radio" name="theme" value="{{ mode }}" {% if current_user.theme == mode %}checked{% endif %}>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+    <p id="appearance-status" role="status" class="quiet"></p>
+    <noscript><button class="button primary" type="submit">Darstellung speichern</button></noscript>
+  </form>
+</div>
+{% endblock %}
