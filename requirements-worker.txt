@@ -10,7 +10,7 @@ faster-whisper==1.2.1
 # Recheck the telemetry control before changing the native runtime.
 onnxruntime==1.32.0
 # Newer PyAV removed an argument still used by this faster-whisper version.
-av==16.0.1
+av==19.1.0
 Pillow==13.0.0
 python-i18n==0.3.9
 PyYAML==6.0.2
